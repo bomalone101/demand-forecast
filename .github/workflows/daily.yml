@@ -21,7 +21,7 @@ jobs:
           python forecast.py
           git config user.name forecast-bot
           git config user.email forecast-bot@users.noreply.github.com
-          git add forecasts site/data
+          git add forecasts eirgrid_forecasts demand_recent.csv site/data
           git commit -m "Forecast $(date +%F)" || true
           git push
       - uses: actions/upload-pages-artifact@v5

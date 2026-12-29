@@ -5,6 +5,7 @@ Data: EirGrid system data and Smart Grid Dashboard (demand); Open-Meteo.com, CC 
 Prototype. Not an input to system operation."""
 import sys,os,json,time,datetime as dt,urllib.request,urllib.parse,numpy as np,pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor as GB
+import eirgrid
 T=dt.timedelta
 def easter(y):
     a,b,c=y%19,y//100,y%100;d,e=divmod(b,4);f=(b+8)//25;g=(b-f+1)//3
@@ -120,19 +121,18 @@ def getj(u,ok,tries=6):
         time.sleep(4*(i+1))
     return None
 
-def dash_days(a,b):
-    """Quarter-hourly demand from the Smart Grid Dashboard -> {date: 48 half-hour means}, local time."""
-    out={}
-    d=a
-    while d<=b:
-        s=d.strftime("%d-%b-%Y")
-        x=getj(f"https://www.smartgriddashboard.com/api/chart/?region=ROI&chartType=demand&dateRange=day&dateFrom={s}&dateTo={s}&areas=demandactual",lambda x:any(r["Value"] is not None for r in x.get("Rows") or []))
-        v=[[] for _ in range(48)]
-        for r in (x or {}).get("Rows",[]):
-            t=dt.datetime.strptime(r["EffectiveTime"],"%d-%b-%Y %H:%M:%S")
-            if r["Value"] is not None and t.date()==d and 1000<r["Value"]<9000: v[t.hour*2+t.minute//30].append(float(r["Value"]))
-        out[d]=np.array([np.mean(z) if len(z)>=2 else np.nan for z in v]); d+=T(1); time.sleep(.4)
-    return out
+def recent(first,D,folder):
+    """Actual demand from the dashboard since the history file, kept in demand_recent.csv; the last three days are read again."""
+    p=os.path.join(folder,"demand_recent.csv"); old={}
+    if os.path.exists(p):
+        q=pd.read_csv(p,index_col=0); old={dt.date.fromisoformat(i):r.values.astype(float) for i,r in q.iterrows()}
+    out={}; d=min(first,D-T(2))
+    while d<=D:
+        if d in old and d<D-T(2) and np.isfinite(old[d]).sum()>=46: out[d]=old[d]
+        else:
+            v=np.array([np.nan if x is None else x for x in eirgrid.dashboard(d,"demandactual")]); out[d]=old[d] if d in old and np.isfinite(old[d]).sum()>np.isfinite(v).sum() else v
+        d+=T(1)
+    pd.DataFrame({k:v for k,v in out.items() if k<D}).T.round(1).to_csv(p); return out
 
 def wx(a,b):
     tot=0
@@ -149,7 +149,7 @@ def main():
     now=pd.Timestamp.now(tz="Europe/Dublin"); D=now.date()
     d0=dt.date(2020,1,1); m=H["demand"].astype(float); m[m<0]=np.nan
     M=pd.DataFrame(m,index=[d0+T(i) for i in range(len(m))]); last=M.index[-1]
-    new=dash_days(min(last+T(1),D-T(2)),D)
+    new=recent(last+T(1),D,here)
     if np.isfinite(new[D-T(1)]).sum()<46: raise SystemExit("STOP: yesterday's demand is not complete on the Smart Grid Dashboard")
     miss=[str(d) for d in new if d<D and np.isfinite(new[d]).sum()<40]
     A=pd.concat([M.loc[:min(new)-T(1)],pd.DataFrame(new).T]); A.columns=range(48)
@@ -177,20 +177,30 @@ def main():
     for c in ("issued","target"): L[c]=pd.to_datetime(L[c].astype(str)).dt.date
     hm=lambda s:f"{s//2:02d}:{s%2*30:02d}"
     # page files
-    o=F.copy(); o.insert(0,"time",[f"{a}T{hm(s)}" for a,s in zip(o.target,o.slot)]); o.drop(columns=["target","slot"]).to_csv(f"{out}/forecast.csv",index=False)
+    eirgrid.collect(D); G=fill(M); tso={}
+    for q in sorted(os.listdir(eirgrid.TSO)) if os.path.isdir(eirgrid.TSO) else []:
+        i=dt.date.fromisoformat(q[:-4]); z=pd.read_csv(os.path.join(eirgrid.TSO,q))
+        for t,g in z.groupby("target"):
+            v=np.full(48,np.nan); v[g.slot]=g.mw; tso[(dt.date.fromisoformat(t),(dt.date.fromisoformat(t)-i).days)]=v
+    blank=lambda x:"" if x is None or np.isnan(x) else round(x); none=np.full(48,np.nan)
+    o=F.copy(); o.insert(0,"time",[f"{a}T{hm(s)}" for a,s in zip(o.target,o.slot)])
+    o["eirgrid_mw"]=[blank(tso.get((t,k),none)[s]) for t,k,s in zip(o.target,o.ahead,o.slot)]
+    o.drop(columns=["target","slot"]).to_csv(f"{out}/forecast.csv",index=False)
     one=L[L.ahead==1].set_index(["target","slot"]).mw; r=[]
-    for d in [D-T(i) for i in range(14,-1,-1)]:
-        for s in range(48):
-            a=A.loc[d].iloc[s]; p=one.get((d,s)); r.append((f"{d}T{hm(s)}","" if np.isnan(a) else round(a),"" if p is None else p))
-    pd.DataFrame(r,columns=["time","actual_mw","day_ahead_mw"]).to_csv(f"{out}/actuals.csv",index=False)
-    sc=[]; G=fill(M)
+    for d in [D-T(i) for i in range(7,0,-1)]:
+        for s in range(48): r.append((f"{d}T{hm(s)}",blank(A.loc[d].iloc[s]),one.get((d,s),""),blank(tso.get((d,1),none)[s])))
+    pd.DataFrame(r,columns=["time","actual_mw","mw","eirgrid_mw"]).to_csv(f"{out}/actuals.csv",index=False)
+    sc=[]
     for (t,k),g in L[L.target<D].groupby(["target","ahead"]):
-        a=A.loc[t].values; g=g.sort_values("issued").iloc[-48:]; f=np.full(48,np.nan); f[g.slot]=g.mw; lo=np.full(48,np.nan); lo[g.slot]=g.low; hi=np.full(48,np.nan); hi[g.slot]=g.high
-        q=np.isfinite(a)&np.isfinite(f)
-        if q.sum()<46: continue
-        b=G.loc[aware(t)].values
-        sc.append((t,k,round(np.mean(abs(f-a)[q]/a[q])*100,2),round(np.mean(abs(b-a)[q]/a[q])*100,2),round(np.nanmax(np.where(q,f,np.nan))-np.nanmax(a)),round(np.mean((a>=lo)[q]&(a<=hi)[q])*100)))
-    pd.DataFrame(sc,columns=["day","ahead","error_pct","last_week_pct","peak_miss_mw","inside_range_pct"]).to_csv(f"{out}/scores.csv",index=False)
+        a=A.loc[t].values.astype(float); f,lo,hi=(np.full(48,np.nan) for _ in range(3)); f[g.slot]=g.mw; lo[g.slot]=g.low; hi[g.slot]=g.high
+        e=tso.get((t,k),none); q=np.isfinite(a)&np.isfinite(f); both=q&np.isfinite(e); has=both.sum()>=40
+        if has: q=both                                   # score both on the same half-hours
+        elif q.sum()<46: continue
+        b=G.loc[aware(t)].values; pct=lambda x:round(np.mean(abs(x-a)[q]/a[q])*100,2)
+        sc.append((t,k,pct(f),pct(e) if has else "",pct(b),round(f[q].max()-a[q].max()),round(e[q].max()-a[q].max()) if has else "",round(np.mean((a>=lo)[q]&(a<=hi)[q])*100)))
+    pd.DataFrame(sc,columns=["day","ahead","error_pct","eirgrid_pct","last_week_pct","peak_miss_mw","eirgrid_peak_miss_mw","inside_range_pct"]).to_csv(f"{out}/scores.csv",index=False)
+    try: eirgrid.today()
+    except (SystemExit,Exception) as e: print("today's actuals not updated:",e)
     json.dump({"issued":str(D),"made_at":now.strftime("%Y-%m-%dT%H:%M"),"live_from":"2026-12-29"},open(f"{out}/status.json","w"))
     print("OK",D,"history to",last,"days with gaps:",miss or "none","scored rows",len(sc))
 if __name__=="__main__": main()

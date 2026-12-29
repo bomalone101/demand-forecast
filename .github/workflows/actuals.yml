@@ -1,0 +1,16 @@
+name: Get actuals
+# Started by the app's "Get latest actuals" button, or by Run workflow. No timer.
+on: workflow_dispatch
+permissions: {contents: read, pages: write, id-token: write}
+concurrency: {group: daily}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    environment: {name: github-pages, url: "${{ steps.d.outputs.page_url }}"}
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 eirgrid.py
+      - uses: actions/upload-pages-artifact@v5
+        with: {path: site}
+      - id: d
+        uses: actions/deploy-pages@v5

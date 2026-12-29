@@ -29,8 +29,11 @@ Anyone with the address can open the app.
 ## Files
 
 - `forecast.py`: the whole model
-- `history.npz`: demand 2020 to 28 Dec 2026, archived weather forecasts 2024 to 28 Dec 2026, and the likely-range widths. Later days are fetched on each run, about a second per day.
-- `forecasts/`: every forecast made. Files up to 2026-12-28 are back-tests.
+- `history.npz`: demand 2020 to 28 Dec 2026, archived weather forecasts 2024 to 28 Dec 2026, and the likely-range widths. Later days are fetched on each run.
+- `forecasts/`: every forecast made. Files up to 2026-12-28 are back-tests: worked out afterwards from what was known at the time.
+- `eirgrid.py`: fetches today's actual demand and EirGrid's own forecast. The app's **Get latest actuals** button runs it on GitHub (workflow **Get actuals**); there is no timer.
+- `eirgrid_forecasts/`: EirGrid's forecast as published by about 07:15 each day (SEMO report BM-010)
+- `demand_recent.csv`: actual demand since the history file
 - `site/`: the app. It reads `site/data/`.
 
 ## Accuracy
@@ -44,4 +47,4 @@ Average error, 1 Dec 2025 to 30 Nov 2026, a year not used to choose the model:
 
 ## Sources
 
-Demand: EirGrid system data reports and Smart Grid Dashboard. Weather: Open-Meteo.com, CC BY 4.0; its free service is for non-commercial use, so check its terms before using this at work.
+Demand and EirGrid's forecast: EirGrid system data reports, Smart Grid Dashboard and SEMO. Weather: Open-Meteo.com, CC BY 4.0; its free service is for non-commercial use, so check its terms before using this at work.
