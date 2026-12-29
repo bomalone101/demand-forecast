@@ -1,0 +1,31 @@
+name: Daily forecast
+on:
+  workflow_dispatch:          # the "Run workflow" button
+  push: {branches: [main]}    # a push from your own computer only republishes the app
+  # Uncomment to let GitHub make the forecast each morning (times are UTC):
+  # schedule: [{cron: "12 7 * * *"}]
+permissions: {contents: write, pages: write, id-token: write}
+concurrency: {group: daily}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    environment: {name: github-pages, url: "${{ steps.d.outputs.page_url }}"}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        if: github.event_name != 'push'
+        with: {python-version: "3.12"}
+      - name: Make and save the forecast
+        if: github.event_name != 'push'
+        run: |
+          pip install -r requirements.txt
+          python forecast.py
+          git config user.name forecast-bot
+          git config user.email forecast-bot@users.noreply.github.com
+          git add forecasts site/data
+          git commit -m "Forecast $(date +%F)" || true
+          git push
+      - uses: actions/upload-pages-artifact@v5
+        with: {path: site}
+      - id: d
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Ireland demand forecast</title>
+<meta name="claude:search" content="Phone app showing a five-day, half-hourly forecast of electricity demand in Ireland in megawatts. Pick a day to see its curve, peak, minimum and likely range, then compare recent forecasts with actual demand and with a same-time-last-week guess. Sky blue header, day buttons and touchable line charts.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#4fb3e8">
+<!--app--><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Demand"><!--/app-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Outfit:wght@500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1726);--ink:light-dark(#10223a,#eaf3fa);--mute:light-dark(#4d5f75,#a3b6c8);--sky:light-dark(#4fb3e8,#17496b);--on:light-dark(#10223a,#fff);--line:light-dark(#d5e1ea,#274056);--blue:light-dark(#1374ad,#6cc4f2);--hot:light-dark(#d95b00,#ff9148);--band:light-dark(#cfeaf9,#1d4460)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+h1,h2,.big{font-family:Outfit,system-ui,sans-serif;line-height:1.1;margin:0;font-weight:600}
+h2{font-size:24px}p{margin:6px 0 0}.mute{color:var(--mute);font-size:14px}
+.in{max-width:900px;margin:0 auto;padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}
+section{padding-block:28px}section+section{border-top:1px solid var(--line)}
+svg{display:block;width:100%;touch-action:pan-y;overflow:visible}svg text{font:13px Inter,system-ui,sans-serif;fill:var(--mute)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--sky);color:var(--on);padding-top:max(20px,env(safe-area-inset-top))}
+header h1{font-size:18px;font-weight:500}.big{font-size:clamp(52px,16vw,84px);margin-top:14px}.big small{font-size:.4em;font-weight:500}
+header p{font-size:17px}#warn{background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;font-size:15px;margin-top:14px}
+#days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding-block:20px 0;margin:0}
+#days button{font:600 15px/1.25 Inter,system-ui,sans-serif;color:var(--on);background:transparent;border:0;border-radius:12px 12px 0 0;padding:10px 2px 12px;min-height:62px;cursor:pointer}
+#days button span{display:block;font-weight:400;font-size:14px}
+#days button[aria-pressed=true]{background:var(--bg);color:var(--ink)}
+button:focus-visible{outline:3px solid var(--hot);outline-offset:-3px}
+</style>
+<header><div class="in"><h1>Ireland electricity demand</h1>
+<div class="big"><span id="peak">–</span> <small>MW peak</small></div>
+<p id="when">Loading the forecast</p><p id="warn" hidden></p>
+<div id="days" role="group" aria-label="Forecast day"></div></div></header>
+<style>
+#read{font-size:15px;min-height:3em}#read b{color:var(--blue)}
+dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 0}dt{color:var(--mute);font-size:14px}dd{margin:0;font:600 22px/1.2 Outfit,system-ui,sans-serif}dd small{font:400 14px Inter,system-ui,sans-serif;color:var(--mute);display:block}
+#main{height:270px}
+</style>
+<main>
+<section style="padding-top:20px"><div class="in"><p id="read" aria-live="off" style="margin-top:0"></p>
+<svg id="main" role="img" aria-label="Forecast demand for the chosen day with its likely range"></svg>
+<p class="mute">The shaded area is the likely range: in back-tests, demand fell inside it about 8 times in 10. Touch the chart to read any half-hour.</p>
+<dl id="facts"></dl></div></section>
+<style>.key{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin:8px 0}.key i{display:inline-block;width:20px;height:3px;vertical-align:middle;margin-right:6px}#rec{height:220px}
+#bars{margin-top:14px;display:grid;gap:12px}.r{display:grid;grid-template-columns:3.6em 1fr;gap:4px 10px;align-items:center;font-size:15px}.b{display:grid;grid-template-columns:1fr 3.4em;gap:8px;align-items:center}.b i{display:block;height:14px;border-radius:0 4px 4px 0}.b+.b i{height:8px}</style>
+<section><div class="in"><h2>Last seven days and today</h2><p id="recread" class="mute"></p>
+<div class="key"><span><i style="background:var(--ink)"></i>Actual demand</span><span><i style="background:var(--hot)"></i>Forecast the day before</span></div>
+<svg id="rec" role="img" aria-label="Actual demand against the forecast made the day before, last seven days and today"></svg></div></section>
+<section><div class="in"><h2>How far out it has been</h2><p id="accread" class="mute"></p>
+<div class="key"><span><i style="background:var(--blue);height:10px"></i>This forecast</span><span><i style="background:var(--line);height:10px"></i>Same time last week</span></div>
+<div id="bars"></div><p id="btest" class="mute" style="margin-top:14px"></p></div></section>
+<section><div class="in mute"><p style="margin:0">Prototype, not for system operation. Demand: EirGrid. Weather: <a href="https://open-meteo.com/" style="color:inherit">Open-Meteo.com</a> (CC BY 4.0). All times are Irish time.</p><p id="made"></p></div></section>
+</main>
+<script>{
+const $=i=>document.getElementById(i),n=x=>Math.round(x).toLocaleString('en-IE');
+const csv=t=>{const[l,...r]=t.trim().split(/\r?\n/),h=l.split(',');return r.map(x=>Object.fromEntries(x.split(',').map((v,i)=>[h[i],v])))};
+const day=(s,o)=>new Date(s+'T12:00Z').toLocaleDateString('en-IE',{timeZone:'UTC',...o});
+const el=(t,txt,p={})=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;for(const k in p)e.setAttribute(k,p[k]);return e};
+const S=(t,p={},txt)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in p)e.setAttribute(k,p[k]);if(txt!=null)e.textContent=txt;return e};
+const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Dublin'});
+let F=[],days=[],A=[],C=[],st={},sel=0;
+const path=(a,x,y)=>{let d='',on=0;a.forEach((v,i)=>{if(v==null){on=0;return}d+=(on?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1);on=1});return d};
+function frame(s,lo,hi,N,ticks){
+  const w=s.clientWidth,h=s.clientHeight,L=46,R=6,T=10,B=26;s.replaceChildren();s.setAttribute('viewBox',`0 0 ${w} ${h}`);
+  const x=i=>L+(w-L-R)*i/(N-1),y=v=>T+(h-T-B)*(hi-v)/(hi-lo);
+  for(let v=lo;v<=hi;v+=lo+3000<hi?1000:500){s.append(S('line',{x1:L,x2:w-R,y1:y(v),y2:y(v),stroke:'var(--line)'}),S('text',{x:L-6,y:y(v)+4,'text-anchor':'end'},n(v)))}
+  ticks.forEach(([i,t])=>s.append(S('text',{x:x(i),y:h-6,'text-anchor':i<2?'start':'middle'},t)));
+  return{x,y,w,L,R,T,B,h}}
+function drag(s,g,N,fn){const m=e=>{const q=s.getBoundingClientRect();fn(Math.max(0,Math.min(N-1,Math.round((e.clientX-q.left-g.L)/(g.w-g.L-g.R)*(N-1)))))};s.onpointerdown=s.onpointermove=m}
+function main(){
+  const d=days[sel];if(!d)return;const r=F.filter(q=>q.day===d),all=F.flatMap(q=>[+q.low,+q.high]);
+  const lo=Math.floor(Math.min(...all)/500)*500,hi=Math.ceil(Math.max(...all)/500)*500,s=$('main');
+  const g=frame(s,lo,hi,48,[[0,'00:00'],[12,'06:00'],[24,'12:00'],[36,'18:00']]);
+  const up=path(r.map(q=>+q.high),g.x,g.y),dn=r.map((q,i)=>'L'+g.x(i).toFixed(1)+' '+g.y(+q.low).toFixed(1)).reverse().join('');
+  s.append(S('path',{d:up+dn+'Z',fill:'var(--band)'}),S('path',{d:path(r.map(q=>+q.mw),g.x,g.y),fill:'none',stroke:'var(--blue)','stroke-width':3,'stroke-linejoin':'round'}));
+  const v=S('line',{y1:g.T,y2:g.h-g.B,stroke:'var(--hot)'}),c=S('circle',{r:6,fill:'var(--hot)',stroke:'var(--bg)','stroke-width':2});s.append(v,c);
+  const pk=r.reduce((a,q,i)=>+q.mw>+r[a].mw?i:a,0),mn=r.reduce((a,q,i)=>+q.mw<+r[a].mw?i:a,0);
+  const at=i=>{const q=r[i];v.setAttribute('x1',g.x(i));v.setAttribute('x2',g.x(i));c.setAttribute('cx',g.x(i));c.setAttribute('cy',g.y(+q.mw));
+    $('read').replaceChildren(el('span',day(d,{weekday:'long'})+' '+q.hm+': '),el('b',n(+q.mw)+' MW'),el('br'),el('span','Likely range '+n(+q.low)+' to '+n(+q.high)+' MW'))};
+  at(pk);drag(s,g,48,at);
+  $('peak').textContent=n(+r[pk].mw);$('when').textContent=day(d,{weekday:'long',day:'numeric',month:'short'})+' at '+r[pk].hm+', '+r[0].ahead+(r[0].ahead==='1'?' day':' days')+' ahead';
+  const avg=r.reduce((a,q)=>a+ +q.mw,0)/r.length;
+  $('facts').replaceChildren(...[['Peak',n(+r[pk].mw),'MW at '+r[pk].hm],['Lowest',n(+r[mn].mw),'MW at '+r[mn].hm],['Energy',(avg*24/1000).toFixed(1),'GWh in the day']].map(([a,b,c])=>{const o=el('div');const e=el('dd',b);e.append(el('small',c));o.append(el('dt',a),e);return o}));
+  [...$('days').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===sel))}
+function rec(){
+  const r=A.slice(-48*8);if(!r.length)return;const v=r.flatMap(q=>[q.actual_mw,q.day_ahead_mw]).filter(Boolean).map(Number),N=r.length;
+  const lo=Math.floor(Math.min(...v)/500)*500,hi=Math.ceil(Math.max(...v)/500)*500,s=$('rec'),t=[];
+  const step=s.clientWidth<520?2:1;for(let i=0;i<N;i+=48*step)t.push([i+24,day(r[i].time.slice(0,10),{weekday:'short'})]);
+  const g=frame(s,lo,hi,N,t),f=k=>path(r.map(q=>q[k]===''?null:+q[k]),g.x,g.y);
+  s.append(S('path',{d:f('actual_mw'),fill:'none',stroke:'var(--ink)','stroke-width':2}),S('path',{d:f('day_ahead_mw'),fill:'none',stroke:'var(--hot)','stroke-width':1.8}));
+  const l=S('line',{y1:g.T,y2:g.h-g.B,stroke:'var(--mute)'});s.append(l);
+  const at=i=>{const q=r[i];l.setAttribute('x1',g.x(i));l.setAttribute('x2',g.x(i));const a=q.actual_mw,p=q.day_ahead_mw;
+    $('recread').textContent=day(q.time.slice(0,10),{weekday:'short',day:'numeric',month:'short'})+' '+q.time.slice(11)+': '+(a?'actual '+n(+a)+' MW':'no actual yet')+(p?', forecast '+n(+p)+' MW':'')+(a&&p?' ('+(p-a>=0?'+':'−')+n(Math.abs(p-a))+')':'')};
+  let i=N-1;while(i&&!r[i].actual_mw)i--;at(i);drag(s,g,N,at)}
+function acc(){
+  const ds=[...new Set(C.map(q=>q.day))].sort().slice(-28);if(!ds.length)return;const m=(k,f)=>{const z=C.filter(q=>+q.ahead===k&&ds.includes(q.day));return z.length?z.reduce((a,q)=>a+ +q[f],0)/z.length:null};
+  const R=[1,2,3,4,5].map(k=>[k,m(k,'error_pct'),m(k,'last_week_pct')]).filter(q=>q[1]!=null),mx=Math.max(...R.flatMap(q=>q.slice(1)));
+  $('accread').textContent='Average error over '+ds.length+' days, '+day(ds[0],{day:'numeric',month:'short'})+' to '+day(ds[ds.length-1],{day:'numeric',month:'short'})+', by how many days ahead the forecast was made.';
+  $('bars').replaceChildren(...R.map(([k,a,b])=>{const o=el('div',null,{class:'r'}),z=el('div');o.append(el('span',k+(k>1?' days':' day')));[[a,'--blue'],[b,'--line']].forEach(([v,c])=>{const q=el('div',null,{class:'b'}),i=el('i');i.style.cssText=`width:${v/mx*100}%;background:var(${c})`;q.append(i,el('span',v.toFixed(1)+'%'));z.append(q)});o.append(z);return o}));
+  const bt=ds.filter(d=>d<=st.live_from).length;$('btest').textContent=bt?bt+' of these days are back-tests: worked out afterwards, using only what was known at the time.':''}
+function draw(){main();rec();acc()}
+async function load(){try{
+  const g=f=>fetch('data/'+f,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(f);return r.text()});
+  const[a,b,c,d]=await Promise.all(['forecast.csv','actuals.csv','scores.csv','status.json'].map(g));
+  F=csv(a).map(q=>({...q,day:q.time.slice(0,10),hm:q.time.slice(11)}));A=csv(b);C=csv(c);st=JSON.parse(d);
+  const keep=days[sel];days=[...new Set(F.map(q=>q.day))];sel=Math.max(0,days.indexOf(keep));const t=today();if(!keep){const i=days.findIndex(q=>q>t);sel=i<0?0:i}
+  $('days').replaceChildren(...days.map((q,i)=>{const e=el('button',day(q,{weekday:'short'}),{type:'button'});e.append(el('span',n(Math.max(...F.filter(z=>z.day===q).map(z=>+z.mw)))));e.onclick=()=>{sel=i;main()};return e}));
+  $('warn').hidden=st.issued>=t;$('warn').textContent='This forecast was made on '+day(st.issued,{weekday:'long',day:'numeric',month:'long'})+'. Today’s update has not arrived.';
+  $('made').textContent='Forecast made '+day(st.made_at.slice(0,10),{day:'numeric',month:'long',year:'numeric'})+' at '+st.made_at.slice(11)+'.';draw()
+ }catch(e){if(!F.length)$('when').textContent='The forecast files could not be loaded. Check your connection and reopen the app.'}}
+const ro=new ResizeObserver(()=>F.length&&draw());ro.observe($('main'));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+load();
+/*app*/if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});/*/app*/
+}</script></body></html>

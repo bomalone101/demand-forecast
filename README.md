@@ -1,0 +1,47 @@
+# Ireland demand forecast
+
+Half-hourly electricity demand for Ireland, one to five days ahead, from public data. Prototype, not for system operation.
+
+## 1. Run it on a computer
+
+Needs Python 3.11 or later.
+
+    pip install -r requirements.txt
+    python forecast.py
+    python -m http.server 8000 -d site
+
+Open http://localhost:8000. A run takes about two minutes. It stops with a message starting `STOP:` and leaves the last forecast alone if demand or weather data is missing.
+
+## 2. Put it on your phone
+
+1. Create a GitHub repository and push this folder to its `main` branch. GitHub Pages is free for public repositories; a private one needs a paid plan.
+2. In the repository: Settings, Pages, Source: **GitHub Actions**.
+3. Actions tab: open **Daily forecast** and press **Run workflow**. The run shows the app's address.
+4. Open that address on the phone. iPhone: Safari, Share, Add to Home Screen. Android: Chrome, menu, Add to Home screen.
+
+Anyone with the address can open the app.
+
+## 3. Update it every morning
+
+- **GitHub does it:** uncomment the `schedule` line in `.github/workflows/daily.yml`. Do this only if step 3 above worked: EirGrid's dashboard may return no data to cloud servers.
+- **Your computer does it:** schedule `run_daily.bat` (Windows Task Scheduler) or `run_daily.sh` (cron). It makes the forecast and pushes it, and GitHub republishes the app. The computer must be on.
+
+## Files
+
+- `forecast.py`: the whole model
+- `history.npz`: demand 2020 to 28 Dec 2026, archived weather forecasts 2024 to 28 Dec 2026, and the likely-range widths. Later days are fetched on each run, about a second per day.
+- `forecasts/`: every forecast made. Files up to 2026-12-28 are back-tests.
+- `site/`: the app. It reads `site/data/`.
+
+## Accuracy
+
+Average error, 1 Dec 2025 to 30 Nov 2026, a year not used to choose the model:
+
+| Days ahead | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| This model | 2.1% | 2.3% | 2.5% | 2.7% | 2.9% |
+| Same half-hour last week | 3.6% | 3.6% | 3.6% | 3.6% | 3.6% |
+
+## Sources
+
+Demand: EirGrid system data reports and Smart Grid Dashboard. Weather: Open-Meteo.com, CC BY 4.0; its free service is for non-commercial use, so check its terms before using this at work.
