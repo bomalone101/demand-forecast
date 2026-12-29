@@ -2,8 +2,7 @@ name: Daily forecast
 on:
   workflow_dispatch:          # the "Run workflow" button
   push: {branches: [main]}    # a push from your own computer only republishes the app
-  # Uncomment to let GitHub make the forecast each morning (times are UTC):
-  # schedule: [{cron: "12 7 * * *"}]
+  schedule: [{cron: "12 7 * * *"}]   # every morning, UTC: 07:12 Irish time in winter, 08:12 in summer
 permissions: {contents: write, pages: write, id-token: write}
 concurrency: {group: daily}
 jobs:

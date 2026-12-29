@@ -23,7 +23,7 @@ Anyone with the address can open the app.
 
 ## 3. Update it every morning
 
-- **GitHub does it:** uncomment the `schedule` line in `.github/workflows/daily.yml`. Do this only if step 3 above worked: EirGrid's dashboard may return no data to cloud servers.
+- **GitHub does it (switched on):** the `schedule` line in `.github/workflows/daily.yml` runs it at 07:12 UTC. Delete that line to stop it. A run fails if EirGrid's dashboard or the weather service does not answer; press Run workflow to try again.
 - **Your computer does it:** schedule `run_daily.bat` (Windows Task Scheduler) or `run_daily.sh` (cron). It makes the forecast and pushes it, and GitHub republishes the app. The computer must be on.
 
 ## Files
