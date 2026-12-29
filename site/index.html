@@ -6,7 +6,7 @@
 <!--app--><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Demand"><!--/app-->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Outfit:wght@500;600&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#062b2a);--ink:light-dark(#0b3b39,#eefaf7);--mute:light-dark(#47635f,#a5c6c0);--sky:light-dark(#8be3d7,#0b514d);--on:light-dark(#0b3b39,#fff);--line:light-dark(#d5dfdb,#2a5552);--blue:light-dark(#2f74b3,#7db8ec);--hot:light-dark(#0c7f69,#5fe0b8);--eg:light-dark(#14ad8e,#5fe0b8);--act:light-dark(#111,#fff);--band:light-dark(#d6e6f5,#1b4a63)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#062b2a);--ink:light-dark(#0b3b39,#eefaf7);--mute:light-dark(#47635f,#a5c6c0);--sky:light-dark(#8be3d7,#0b514d);--on:light-dark(#0b3b39,#fff);--line:light-dark(#d5dfdb,#2a5552);--blue:light-dark(#2f74b3,#7db8ec);--hot:light-dark(#0c7f69,#5fe0b8);--eg:light-dark(#14ad8e,#5fe0b8);--act:light-dark(#111,#fff);--mix:light-dark(#8a3fa0,#d9a0ea);--band:light-dark(#d6e6f5,#1b4a63)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
@@ -58,7 +58,7 @@ dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18
 <div class="key"><span><i style="background:var(--act)"></i>Actual</span><span><i style="background:var(--blue)"></i>Our forecast</span><span><i style="background:var(--eg)"></i>EirGrid’s</span></div>
 <svg id="rec" role="img" aria-label="Actual demand against our forecast and EirGrid’s, both made the day before, last seven days"></svg></div></section>
 <section><div class="in"><h2>Which forecast is closer?</h2><p id="accread" class="mute"></p>
-<div class="key"><span><i style="background:var(--blue);height:10px"></i>Ours</span><span><i style="background:var(--eg);height:10px"></i>EirGrid’s</span><span><i style="background:var(--line);height:10px"></i>Same time last week</span></div>
+<div class="key"><span><i style="background:var(--blue);height:10px"></i>Ours</span><span><i style="background:var(--eg);height:10px"></i>EirGrid’s</span><span><i style="background:var(--mix);height:10px"></i>Combined</span><span><i style="background:var(--line);height:10px"></i>Same time last week</span></div>
 <div class="tog" id="per" role="group" aria-label="Period"><button type="button" data-n="7">7 days</button><button type="button" data-n="28">28 days</button><button type="button" data-n="90">90 days</button></div>
 <div id="bars"></div><p id="btest" class="mute" style="margin-top:14px"></p></div></section>
 <section><div class="in mute"><p style="margin:0">An independent prototype, not an EirGrid app and not for system operation. Demand and EirGrid’s forecast: EirGrid Smart Grid Dashboard and SEMO. Weather: <a href="https://open-meteo.com/" style="color:inherit">Open-Meteo.com</a> (CC BY 4.0). All times are Irish time.</p><p id="made"></p></div></section>
@@ -71,8 +71,8 @@ const el=(t,txt,p={})=>{const e=document.createElement(t);if(txt!=null)e.textCon
 const S=(t,p={},txt)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in p)e.setAttribute(k,p[k]);if(txt!=null)e.textContent=txt;return e};
 const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Dublin'});
 let F=[],days=[],A=[],C=[],W=[],st={},td={},sel=0,span=28;
-const show={act:1,our:1,eir:1,now:0};
-const LN={act:['Actual','--act'],our:['Ours','--blue'],eir:['EirGrid, day before','--eg'],now:['EirGrid now','--mute']};
+const show={act:1,our:1,eir:1,mix:0,now:0};
+const LN={act:['Actual','--act'],our:['Ours','--blue'],eir:['EirGrid, day before','--eg'],mix:['Combined','--mix'],now:['EirGrid now','--mute']};
 const path=(a,x,y)=>{let d='',on=0;a.forEach((v,i)=>{if(v==null){on=0;return}d+=(on?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1);on=1});return d};
 function frame(s,lo,hi,N,ticks){
   const w=s.clientWidth,h=s.clientHeight,L=46,R=6,T=10,B=26;s.replaceChildren();s.setAttribute('viewBox',`0 0 ${w} ${h}`);
@@ -88,10 +88,10 @@ function main(){
   const all=[...F,...W].flatMap(q=>[q.low,q.high,q.actual_mw,q.eirgrid_mw,q.eirgrid_now_mw]).map(num).filter(v=>v!=null);
   const lo=Math.floor(Math.min(...all)/500)*500,hi=Math.ceil(Math.max(...all)/500)*500,s=$('main');
   const g=frame(s,lo,hi,48,[[0,'00:00'],[12,'06:00'],[24,'12:00'],[36,'18:00']]);
-  const V={act:r.map(q=>num(q.actual_mw)),our:r.map(q=>num(q.mw)),eir:r.map(q=>num(q.eirgrid_mw)),now:r.map(q=>num(q.eirgrid_now_mw))};
+  const V={act:r.map(q=>num(q.actual_mw)),our:r.map(q=>num(q.mw)),eir:r.map(q=>num(q.eirgrid_mw)),mix:r.map(q=>{const a=num(q.mw),e=num(q.eirgrid_mw);return a==null||e==null||!st.blend?null:Math.round(a*(1-st.blend)+e*st.blend)}),now:r.map(q=>num(q.eirgrid_now_mw))};
   const has=k=>V[k].some(v=>v!=null),on=k=>show[k]&&has(k),our=has('our');
   if(our&&show.our){const dn=r.map((q,i)=>'L'+g.x(i).toFixed(1)+' '+g.y(+q.low).toFixed(1)).reverse().join('');s.append(S('path',{d:path(r.map(q=>num(q.high)),g.x,g.y)+dn+'Z',fill:'var(--band)'}))}
-  for(const k of['eir','now','our','act'])if(on(k))s.append(S('path',{d:path(V[k],g.x,g.y),fill:'none',stroke:`var(${LN[k][1]})`,'stroke-width':k==='act'?3.5:2.5,'stroke-linejoin':'round',...(k==='now'?{'stroke-dasharray':'5 5'}:{})}));
+  for(const k of['eir','now','our','mix','act'])if(on(k))s.append(S('path',{d:path(V[k],g.x,g.y),fill:'none',stroke:`var(${LN[k][1]})`,'stroke-width':k==='act'?3.5:2.5,'stroke-linejoin':'round',...(k==='now'?{'stroke-dasharray':'5 5'}:{})}));
   const v=S('line',{y1:g.T,y2:g.h-g.B,stroke:'var(--mute)'}),dots=['eir','our','act'].map(k=>{const c=S('circle',{r:5,fill:`var(${LN[k][1]})`,stroke:'var(--bg)','stroke-width':2});return[k,c]});s.append(v,...dots.map(q=>q[1]));
   const top=k=>V[k].reduce((a,q,i)=>q!=null&&(a<0||q>V[k][a])?i:a,-1),K=our?'our':'eir',pk=top(K);
   const at=i=>{v.setAttribute('x1',g.x(i));v.setAttribute('x2',g.x(i));dots.forEach(([k,c])=>{const q=on(k)?V[k][i]:null;c.style.display=q==null?'none':'';if(q!=null){c.setAttribute('cx',g.x(i));c.setAttribute('cy',g.y(q))}});
@@ -99,6 +99,7 @@ function main(){
     if(a!=null)L.push(el('strong',n(a)+' MW'));L.push(el('br'));
     if(V.our[i]!=null){const b=el('b','Ours '+n(V.our[i])+df(V.our[i]));L.push(b)}
     if(V.eir[i]!=null){const b=el('b',(V.our[i]!=null?'  ':'')+'EirGrid '+n(V.eir[i])+df(V.eir[i]));b.style.color='var(--hot)';b.style.whiteSpace='pre';L.push(b)}
+    if(on('mix')&&V.mix[i]!=null){const b=el('b','Combined '+n(V.mix[i])+df(V.mix[i]));b.style.color='var(--mix)';L.push(el('br'),b)}
     if(V.our[i]!=null&&a==null)L.push(el('br'),el('span','Likely range '+n(+r[i].low)+' to '+n(+r[i].high)+' MW'));
     $('read').replaceChildren(...L)};
   let last=-1;V.act.forEach((q,i)=>{if(q!=null)last=i});at(T0&&last>=0?last:Math.max(pk,0));drag(s,g,48,at);
@@ -124,10 +125,10 @@ function rec(){
   let i=N-1;while(i&&!r[i].actual_mw)i--;at(i);drag(s,g,N,at)}
 function acc(){
   const ds=[...new Set(C.map(q=>q.day))].sort().slice(-span);if(!ds.length)return;const B=C.filter(q=>ds.includes(q.day)),av=(z,f)=>{z=z.filter(q=>q[f]!=='');return z.length?z.reduce((a,q)=>a+ +q[f],0)/z.length:null};
-  const R=[1,2,3,4,5].map(k=>{let z=B.filter(q=>+q.ahead===k);const y=z.filter(q=>q.eirgrid_pct!=='');if(y.length)z=y;return[k,av(z,'error_pct'),av(z,'eirgrid_pct'),av(z,'last_week_pct'),y]}).filter(q=>q[1]!=null),mx=Math.max(...R.flatMap(q=>q.slice(1,4)));
-  const h=R[0][4],w=h.filter(q=>+q.error_pct<+q.eirgrid_pct).length;
-  $('accread').textContent=(h.length?'A day ahead, ours was closer on '+w+' of '+h.length+' days. ':'')+'Bars show the average error, '+day(ds[0],{day:'numeric',month:'short'})+' to '+day(ds[ds.length-1],{day:'numeric',month:'short'})+', by days ahead. EirGrid publishes up to 3 days ahead.';
-  $('bars').replaceChildren(...R.map(([k,...v])=>{const o=el('div',null,{class:'r'}),z=el('div');o.append(el('span',k+(k>1?' days':' day')));v.slice(0,3).forEach((x,j)=>{if(x==null)return;const q=el('div',null,{class:'b'}),i=el('i');i.style.cssText=`width:${x/mx*100}%;background:var(${['--blue','--eg','--line'][j]})`;q.append(i,el('span',x.toFixed(1)+'%'));z.append(q)});o.append(z);return o}));
+  const R=[1,2,3,4,5].map(k=>{let z=B.filter(q=>+q.ahead===k);const y=z.filter(q=>q.eirgrid_pct!=='');if(y.length)z=y;return[k,av(z,'error_pct'),av(z,'eirgrid_pct'),av(z,'combined_pct'),av(z,'last_week_pct'),y]}).filter(q=>q[1]!=null),mx=Math.max(...R.flatMap(q=>q.slice(1,5)));
+  const h=R[0][5],w=h.filter(q=>+q.error_pct<+q.eirgrid_pct).length;
+  $('accread').textContent=(h.length?'A day ahead, ours was closer on '+w+' of '+h.length+' days. ':'')+'Bars show the average error, '+day(ds[0],{day:'numeric',month:'short'})+' to '+day(ds[ds.length-1],{day:'numeric',month:'short'})+', by days ahead. EirGrid publishes up to 3 days ahead. Combined is '+Math.round((1-st.blend)*100)+'% ours and '+Math.round(st.blend*100)+'% EirGrid’s.';
+  $('bars').replaceChildren(...R.map(([k,...v])=>{const o=el('div',null,{class:'r'}),z=el('div');o.append(el('span',k+(k>1?' days':' day')));v.slice(0,4).forEach((x,j)=>{if(x==null)return;const q=el('div',null,{class:'b'}),i=el('i');i.style.cssText=`width:${x/mx*100}%;background:var(${['--blue','--eg','--mix','--line'][j]})`;q.append(i,el('span',x.toFixed(1)+'%'));z.append(q)});o.append(z);return o}));
   [...$('per').children].forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===span));
   const bt=ds.filter(d=>d<=st.live_from).length;$('btest').textContent=bt?'Our figures for '+(bt===ds.length?'all':bt+' of')+' these days are back-tests: worked out afterwards, using only what was known at the time. EirGrid’s are its forecasts as published by about 07:15 each morning.':''}
 $('per').onclick=e=>{const b=e.target.closest('button');if(b){span=+b.dataset.n;acc()}};

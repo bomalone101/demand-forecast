@@ -108,6 +108,7 @@ def ubuild(M,w,k):
     keep=[i for i,d in enumerate(inn) if d not in s]; A=XN[keep]
     A=np.concatenate([A[:,:,:-1],np.full((len(A),48,XW.shape[2]-XN.shape[2]),np.nan),A[:,:,-1:]],axis=2)
     X=np.concatenate([A,XW]); idx=[inn[i] for i in keep]+list(iw); o=np.argsort(np.array(idx)); return X[o],[idx[i] for i in o]
+BLEND=.15   # share of EirGrid's forecast in the "Combined" line; set on 1 Oct to 28 Dec 2026
 PARAMS=dict(max_iter=900,learning_rate=.03,max_leaf_nodes=15,min_samples_leaf=60,l2_regularization=1.)
 P={"dublin":(53.35,-6.26,.45),"cork":(51.90,-8.47,.17),"limerick":(52.66,-8.62,.10),"galway":(53.27,-9.05,.09),"athlone":(53.42,-7.94,.09),"waterford":(52.26,-7.11,.10)}
 COLS=[f"{v}_previous_day{n}" for v in V for n in range(1,7)]
@@ -197,10 +198,10 @@ def main():
         if has: q=both                                   # score both on the same half-hours
         elif q.sum()<46: continue
         b=G.loc[aware(t)].values; pct=lambda x:round(np.mean(abs(x-a)[q]/a[q])*100,2)
-        sc.append((t,k,pct(f),pct(e) if has else "",pct(b),round(f[q].max()-a[q].max()),round(e[q].max()-a[q].max()) if has else "",round(np.mean((a>=lo)[q]&(a<=hi)[q])*100)))
-    pd.DataFrame(sc,columns=["day","ahead","error_pct","eirgrid_pct","last_week_pct","peak_miss_mw","eirgrid_peak_miss_mw","inside_range_pct"]).to_csv(f"{out}/scores.csv",index=False)
+        sc.append((t,k,pct(f),pct(e) if has else "",pct((1-BLEND)*f+BLEND*e) if has else "",pct(b),round(f[q].max()-a[q].max()),round(e[q].max()-a[q].max()) if has else "",round(np.mean((a>=lo)[q]&(a<=hi)[q])*100)))
+    pd.DataFrame(sc,columns=["day","ahead","error_pct","eirgrid_pct","combined_pct","last_week_pct","peak_miss_mw","eirgrid_peak_miss_mw","inside_range_pct"]).to_csv(f"{out}/scores.csv",index=False)
     try: eirgrid.today()
     except (SystemExit,Exception) as e: print("today's actuals not updated:",e)
-    json.dump({"issued":str(D),"made_at":now.strftime("%Y-%m-%dT%H:%M"),"live_from":"2026-12-29"},open(f"{out}/status.json","w"))
+    json.dump({"issued":str(D),"made_at":now.strftime("%Y-%m-%dT%H:%M"),"live_from":"2026-12-29","blend":BLEND},open(f"{out}/status.json","w"))
     print("OK",D,"history to",last,"days with gaps:",miss or "none","scored rows",len(sc))
 if __name__=="__main__": main()
