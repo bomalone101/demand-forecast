@@ -33,7 +33,6 @@ Anyone with the address can open the app.
 - `forecasts/`: every forecast made. Files up to 2026-12-28 are back-tests: worked out afterwards from what was known at the time.
 - `eirgrid.py`: fetches today's actual demand and EirGrid's own forecast. The app's **Get latest actuals** button runs it on GitHub (workflow **Get actuals**); there is no timer.
 - `eirgrid_forecasts/`: EirGrid's forecast as published by about 07:15 each day (SEMO report BM-010)
-- **Combined** in the app is 85% this model and 15% EirGrid's forecast (`BLEND` in `forecast.py`), set on 1 Oct to 28 Dec 2026.
 - `demand_recent.csv`: actual demand since the history file
 - `site/`: the app. It reads `site/data/`.
 
