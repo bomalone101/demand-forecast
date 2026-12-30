@@ -7,14 +7,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: |
-          { python3 prices.py; echo "exit $?"; echo ---; 
-          python3 -c "
-          import prices,json
-          b='https://api.neso.energy/api/3/action/'
-          j=prices.get(b+'datastore_search?limit=60&sort=Date%20desc&resource_id='+prices.NESO); print(j['result']['total'],json.dumps(j['result']['records']))
-          import time;time.sleep(31)
-          j=prices.get(b+'datastore_search?limit=50&resource_id='+prices.NESO+'&filters=%7B%22Date%22:%222026-07-01%22%7D'); print(json.dumps(j['result']['records']))
-          print(prices.get(b+'resource_show?id='+prices.NESO)['result'])
-          "; } > test.log 2>&1 || true
+          python3 prices.py; echo "exit $?"; } > test.log 2>&1 || true
           git config user.name forecast-bot; git config user.email forecast-bot@users.noreply.github.com
           git add test.log site/power; git commit -qm "Test run [skip ci]"; git push -q

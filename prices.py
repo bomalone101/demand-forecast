@@ -70,7 +70,7 @@ def gb_hourly():
     q=urllib.parse.urlencode({"resource_id":NESO,"limit":1000,"sort":"Date desc"})
     j=get("https://api.neso.energy/api/3/action/datastore_search?"+q); o={}
     for r in ((j or {}).get("result") or {}).get("records",[]):
-        a=r["Delivery Period"].split("-")[0].strip(); p=number(r["Price (GBP)"],-500,6000)
+        a=r["Delivery Period"].split("-")[0].strip(); p=number(r["Price"],-500,6000)
         if p is not None: o[gb_time(r["Date"][:10],a)]=p
     return o
 def gb_time(d,a): return dt.datetime.fromisoformat(f"{d}T{a[:5]}").replace(tzinfo=U)
