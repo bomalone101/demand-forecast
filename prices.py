@@ -108,13 +108,14 @@ def main():
             sem=sem_hourly(d); rate=[fx[k] for k in sorted(fx) if k<d]
             if len(sem)*2!=len(S) or None in sem.values() or not rate: print("no SEM price yet for",d); continue
             D[d]=[dict(zip(COLS,[str(d),i,t.astimezone(IE).strftime("%H:%M"),txt(sem[hour(t)]),f"{rate[-1]:.5f}","","","","","","","hourly"])) for i,t in enumerate(S)]
-        if d>today or any(r["gb_demand_mw"]=="" for r in D[d]):   # forecasts stay as they stood the day before
+        F4=("sem_demand_mw","gb_demand_mw","sem_wind_mw","gb_wind_mw")
+        if d>today or any(r[c]=="" for r in D[d] for c in F4):    # once the day has come, only blanks are filled
             new=[("sem_demand_mw",irish(d,"demand","demandforecast"),lambda t:t),("sem_wind_mw",irish(d,"wind","windforecast"),lambda t:t),
                  ("gb_demand_mw",elexon("forecast/demand/day-ahead",d,"transmissionSystemDemand","&boundary=N"),lambda t:t),("gb_wind_mw",elexon("forecast/generation/wind",d,"generation"),hour)]
             for c,v,k in new:
                 if not v: notes.append(f"no {c} for {d}")
                 for r,t in zip(D[d],S):
-                    if v.get(k(t)) is not None: r[c]=txt(v[k(t)])
+                    if v.get(k(t)) is not None and (d>today or r[c]==""): r[c]=txt(v[k(t)])
     for d,rows in D.items():                          # GB price wherever it is missing
         S=slots(d)
         if any(r["gb_price_gbp"]=="" for r in rows) and all(hour(t) in gb for t in S):
