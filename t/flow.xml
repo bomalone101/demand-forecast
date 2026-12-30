@@ -1,0 +1,42 @@
+<InterconnectorFlowCapacityDocument xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns="http://amp.unicorn.eu/xsd/InterconnectorFlowCapacityDocument.xsd">
+  <DocumentIdentification v="IDA1_InterconnectorFlows_20261230" />
+  <DocumentVersion v="1" />
+  <CreationDateTime v="2026-12-29T18:01:55Z" />
+  <CapacityTimeInterval v="2026-12-29T23:00Z/2026-12-30T23:00Z" />
+  <CapacityTimeSeries>
+    <TimeSeriesIdentification v="1" />
+    <AuctionIdentification v="IDA1-20261230" />
+    <Interconnector v="GREENLINK" />
+    <InterconnectorDirection v="GB2-IE2" />
+    <Period>
+      <TimeInterval v="2026-12-29T23:00Z/2026-12-30T23:00Z" />
+      <Resolution v="PT30M" />
+      <Interval>
+        <StartTime v="23:00" />
+        <Scheduled v="470.4" />
+        <TotalScheduled v="470.4" />
+      </Interval>
+      <Interval>
+        <StartTime v="23:30" />
+        <Scheduled v="427.7" />
+        <TotalScheduled v="427.7" />
+      </Interval>
+      <Interval>
+        <StartTime v="00:00" />
+        <Scheduled v="274.5" />
+        <TotalScheduled v="274.5" />
+      </Interval>
+      <Interval>
+        <StartTime v="00:30" />
+        <Scheduled v="173.4" />
+        <TotalScheduled v="173.4" />
+      </Interval>
+      <Interval>
+        <StartTime v="01:00" />
+        <Scheduled v="323.4" />
+        <TotalScheduled v="323.4" />
+      </Interval>
+      <Interval>
+        <StartTime v="01:30" />
+        <Scheduled v="378" />
+        <TotalScheduled 

@@ -1,0 +1,8 @@
+OK NTC to 2026-12-31 47, flows to 2026-12-31 47, metered to 2026-12-30 43, rows 1488 1488 1436, notes: none
+exit 0
+NO CHANGE NTC to 2026-12-31 47, flows to 2026-12-31 47, metered to 2026-12-30 43, rows 1488 1488 1436, notes: none
+exit 0
+2026-12-31 average EUR 139.74 GB in EUR 133.54 error band 18.0 outside 145.27 1 half hours of SEM demand forecast missing and filled from the usual shape
+saved estimate average 135.65 largest hourly difference 13.25
+exit 0
+NO CHANGE already made for 2026-12-31
