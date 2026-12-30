@@ -36,6 +36,17 @@ Anyone with the address can open the app.
 - `demand_recent.csv`: actual demand since the history file
 - `site/`: the app. It reads `site/data/`.
 
+## Power prices app
+
+`site/power/` is a second app, at the same address followed by `power/`: SEM and GB day-ahead prices, the gap, and demand and wind forecasts.
+
+- `prices.py`: fetches the data. No packages needed: `python prices.py`
+- `.github/workflows/prices.yml`: runs it at 12:23, 13:17 and 17:11 UTC. It publishes only when something is new.
+- `site/power/data/halfhours.csv`: every half hour since 1 December 2026
+- SEM prices start hourly and become half-hourly when SEMOpx files the results, about a day and a half after the auction. GB prices are the hourly N2EX auction.
+
+Sources: SEMOpx; NESO data portal (Supported by National Energy SO Open Data); ECB; EirGrid; Elexon (Contains BMRS data © Elexon Limited copyright and database right 2026).
+
 ## Accuracy
 
 Average error, 1 Dec 2025 to 30 Nov 2026, a year not used to choose the model:

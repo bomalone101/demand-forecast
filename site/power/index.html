@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>SEM vs GB power</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="../icon-180.png">
+<style>
+:root{color-scheme:light dark;--font-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--font-serif:ui-serif,Georgia,"Times New Roman",serif;
+--cds-font-size-heading:16px;--cds-font-size-caption:13px;--cds-font-weight-medium:500;--cds-gap-xl:32px;--cds-pad-lg:16px;--cds-radius:8px;
+--color-bg:light-dark(#fafafa,#171717);--color-panel:light-dark(#fff,#212121);--color-fg:light-dark(#0b0b0b,#f5f5f5);--color-fg-muted:light-dark(#5f5f5f,#a8a8a8);--color-border-line:light-dark(#e2e2e2,#383838);--color-warn:light-dark(#b07400,#d9a028);
+--cds-text-secondary:var(--color-fg-muted);--cds-surface-popover:light-dark(#fff,#303030);--cds-border:var(--color-border-line);--cds-shadow-popover:0 8px 24px #0003;
+--cds-chart-axis:light-dark(#a8a8a8,#666);--cds-chart-grid:light-dark(#0b0b0b1a,#ffffff1a);--cds-chart-reference:light-dark(#878787,#959595);--cds-chart-status-critical:#dc3c3d;
+--c1:light-dark(#257de0,#338ced);--c2:light-dark(#f47230,#e76624);--c3:light-dark(#00b894,#00a888);--c4:light-dark(#f2a600,#d28e05);--c5:light-dark(#ee7fac,#e24d8b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+body{margin:0;font:14px/1.4 var(--font-sans);background:var(--color-bg);color:var(--color-fg);overflow-x:clip}
+.page{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.dash-select{appearance:none;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background:var(--color-panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23808080' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6L8 10L12 6'/%3E%3C/svg%3E") no-repeat right .5em center;max-width:100%;color:var(--color-fg);font:inherit;padding:.35em 2em .35em .75em}
+.dash-select:focus-visible{outline:2px solid var(--color-fg);outline-offset:2px}
+#updated{margin-top:-20px}
+.pw{font-family:var(--font-sans);color:var(--color-fg);display:grid;gap:var(--cds-gap-xl);grid-template-columns:minmax(0,1fr)}
+.pw *{box-sizing:border-box;min-width:0}
+.pw-top{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:end}
+.pw-h1{font-family:var(--font-serif);font-weight:400;font-size:clamp(28px,6vw,40px);line-height:1.1;margin:0}
+.pw-lead{font-size:var(--cds-font-size-heading);line-height:1.5;margin:0;max-width:62ch}
+.pw-lead b,.pw-num{font-variant-numeric:tabular-nums}
+.pw-lab{display:grid;gap:4px;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.pw-lab select{min-height:44px;font-size:16px}
+.pw-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.pw-card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg)}
+.pw-num{font-family:var(--font-serif);font-size:30px;line-height:1.15;display:block;margin:4px 0}
+.pw-cap{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin:0;line-height:1.45}
+.pw-h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0 0 4px}
+.pw-row{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center;margin:12px 0 8px}
+.pw-key{display:flex;gap:16px;font-size:var(--cds-font-size-caption)}
+.pw-key span{display:inline-flex;align-items:center;gap:6px}
+.pw-key i{width:16px;height:4px;border-radius:2px;display:inline-block}
+.pw-seg{display:inline-flex;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);overflow:hidden}
+.pw-seg button{border:0;background:none;color:var(--color-fg);font:inherit;font-size:14px;min-height:44px;padding:0 14px;cursor:pointer}
+.pw-seg button[aria-pressed=true]{background:var(--color-fg);color:var(--color-bg)}
+.pw-seg button:focus-visible{outline:2px solid var(--color-fg);outline-offset:-4px}
+.pw-chart{position:relative;min-height:240px;touch-action:pan-y}
+.pw-chart.pw-short{min-height:170px}
+.pw-chart svg{display:block;width:100%}
+.pw-chart .pw-ax{fill:var(--cds-text-secondary);font-size:12px}
+.pw-tip{position:absolute;top:0;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:var(--cds-radius);padding:8px 10px;font-size:13px;line-height:1.5;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pw-prov{border:1px solid var(--color-warn);border-radius:var(--cds-radius);padding:12px 16px;margin:0;font-size:15px;line-height:1.5}
+.pw-prov[hidden]{display:none}
+.pw-wrap{overflow-x:auto}
+.pw-table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.pw-table th,.pw-table td{text-align:right;padding:6px 10px;border-bottom:1px solid var(--color-border-line);white-space:nowrap}
+.pw-table th{font-weight:var(--cds-font-weight-medium);color:var(--color-fg-muted);font-size:13px}
+.pw-table th:first-child,.pw-table td:first-child{text-align:left}
+.pw-notes{font-size:14px;line-height:1.55;max-width:75ch}
+.pw-notes summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:var(--cds-font-weight-medium)}
+.pw-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:var(--cds-gap-xl)}
+[hidden]{display:none!important}
+a{color:inherit}
+</style></head><body><div class="page"><div class="pw">
+<header class="pw-top"><h1 class="pw-h1">SEM vs GB power</h1>
+ <label class="pw-lab">Trading day<select class="dash-select" id="day"></select></label></header>
+<p class="pw-cap" id="updated">Loading prices</p>
+<p class="pw-prov" id="late" hidden></p>
+<p class="pw-lead" id="lead" hidden></p>
+<p class="pw-prov" id="basis" style="border-color:var(--color-border-line)" hidden></p>
+<section class="pw-stats">
+ <div class="pw-card"><p class="pw-cap">SEM average price</p><span class="pw-num" id="s1">—</span><p class="pw-cap">per MWh</p></div>
+ <div class="pw-card"><p class="pw-cap">GB average price</p><span class="pw-num" id="s2">—</span><p class="pw-cap">per MWh</p></div>
+ <div class="pw-card"><p class="pw-cap">SEM dearer in</p><span class="pw-num" id="s3">—</span><p class="pw-cap">half hours</p></div>
+ <div class="pw-card"><p class="pw-cap">Lowest Irish wind</p><span class="pw-num" id="s4">—</span><p class="pw-cap"><span id="s4t">MW</span></p></div>
+</section>
+<section class="pw-card" id="prices">
+ <h2 class="pw-h2">Day-ahead price</h2>
+ <p class="pw-cap">£/MWh by half hour. SEM is converted from euro.</p>
+ <div class="pw-row"><div class="pw-key"><span><i class="pw-c0"></i>SEM</span><span><i class="pw-c1"></i>GB</span></div></div>
+ <div class="pw-chart" data-draw="pricechart"></div>
+ <h3 class="pw-h2" id="gap-title" style="margin-top:20px">Price gap, SEM minus GB</h3>
+ <p class="pw-cap">£/MWh. Above the line SEM is dearer; below it GB is.</p>
+ <div class="pw-chart pw-short" data-draw="gapchart"></div>
+</section>
+<div class="pw-two">
+<section class="pw-card" id="demand">
+ <h2 class="pw-h2">Demand forecast</h2>
+ <p class="pw-cap">GB is several times larger, so the default compares each market with its own peak.</p>
+ <div class="pw-row"><div class="pw-key"><span><i class="pw-c0"></i>SEM</span><span><i class="pw-c1"></i>GB</span></div>
+ <div class="pw-seg" role="group" aria-label="Demand units"><button type="button" data-set="demand" data-val="peak" aria-pressed="true">% of peak</button><button type="button" data-set="demand" data-val="mw" aria-pressed="false">MW</button></div></div>
+ <div class="pw-chart" data-draw="demandchart"></div>
+</section>
+<section class="pw-card" id="wind">
+ <h2 class="pw-h2">Wind forecast</h2>
+ <p class="pw-cap">Share of forecast demand that wind could meet, or output in MW.</p>
+ <div class="pw-row"><div class="pw-key"><span><i class="pw-c0"></i>SEM</span><span><i class="pw-c1"></i>GB</span></div>
+ <div class="pw-seg" role="group" aria-label="Wind units"><button type="button" data-set="wind" data-val="share" aria-pressed="true">% of demand</button><button type="button" data-set="wind" data-val="mw" aria-pressed="false">MW</button></div></div>
+ <div class="pw-chart" data-draw="windchart"></div>
+</section>
+</div>
+<section class="pw-card" id="table">
+ <h2 class="pw-h2">Every half hour</h2>
+ <p class="pw-cap">Prices in £/MWh, demand and wind in MW. The trading day starts at 23:00 the evening before.</p>
+ <div class="pw-wrap"><table class="pw-table" data-row-key="start">
+ <thead><tr><th data-field="start">Start</th><th data-field="sem_price">SEM price</th><th data-field="gb_price">GB price</th><th data-field="gap">Gap</th><th data-field="sem_demand">SEM demand</th><th data-field="gb_demand">GB demand</th><th data-field="sem_wind">SEM wind</th><th data-field="gb_wind">GB wind</th></tr></thead>
+ <tbody data-draw="rows"></tbody></table></div>
+</section>
+<details class="pw-notes"><summary>Where the numbers come from</summary>
+<p><b>SEM price:</b> SEMOpx day-ahead auction, in euro, converted at the latest ECB reference rate. On the day it is the hourly reference price. SEMOpx files the half-hourly results about a day and a half later, and they then replace the hourly ones.</p>
+<p><b>GB price:</b> the hourly N2EX day-ahead auction, from the NESO data portal. Supported by National Energy SO Open Data. The GB half-hourly auction is not included.</p>
+<p><b>Forecasts:</b> demand and wind for the island of Ireland from EirGrid’s Smart Grid Dashboard; GB demand and wind from Elexon, whose wind forecast is hourly and leaves out smaller farms on local networks. Contains BMRS data © Elexon Limited copyright and database right 2026.</p>
+<p>Prototype, not for trading or system operation. See also the <a href="../">Ireland demand forecast</a>.</p></details>
+</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>
+{
+const $ = i => document.getElementById(i), colors = ['var(--c1)', 'var(--c2)'], two = ['SEM', 'GB'];
+const gbp = v => '£' + v.toFixed(2), sgn = v => (v < 0 ? '−£' : '+£') + Math.abs(v).toFixed(2), mw = v => d3.format(',.0f')(v), pc = v => v.toFixed(0) + '%';
+const nice = d3.utcFormat('%a %-d %b %Y'), day = {v:''}, mode = {demand:'peak', wind:'share'};
+let all = [], half = [], status = {};
+const num = v => v === '' || v == null ? null : Number(v), pct = (a, b) => a === null || !b ? null : 100 * a / b;
+function pick() {
+ const rows = all.filter(r => r.day === day.v), peak = k => d3.max(rows, r => num(r[k])) || 0, ps = peak('sem_demand_mw'), pg = peak('gb_demand_mw');
+ half = rows.map(r => {
+  const sem = num(r.sem_price_eur) * num(r.gbp_per_eur), gb = num(r.gb_price_gbp), sd = num(r.sem_demand_mw), gd = num(r.gb_demand_mw), sw = num(r.sem_wind_mw), gw = num(r.gb_wind_mw);
+  return {start:r.start, sem_price:sem, gb_price:gb, gap:gb === null ? null : sem - gb, sem_demand:sd, gb_demand:gd, sem_wind:sw, gb_wind:gw, sem_demand_pct:pct(sd, ps), gb_demand_pct:pct(gd, pg), sem_wind_share:pct(sw, sd), gb_wind_share:pct(gw, gd), sb:r.sem_basis};
+ });
+}
+function chart(el, o) {
+ const rows = half, W = el.clientWidth, H = o.h, B = 26, T = 10;
+ if (!W) return;
+ el.replaceChildren();
+ const vals = rows.flatMap(r => o.keys.map(k => r[k])).filter(v => v !== null);
+ if (!vals.length) { el.textContent = 'Not published yet.'; return; }
+ let lo = o.zero || o.bars ? Math.min(0, d3.min(vals)) : d3.min(vals), hi = d3.max(vals);
+ if (o.bars) hi = Math.max(0, hi);
+ const y = d3.scaleLinear([lo, hi], [H - B, T]).nice(5);
+ const svg = d3.select(el).append('svg').attr('height', H).attr('role', 'img').attr('aria-label', o.label);
+ const ticks = y.ticks(5), g = svg.append('g');
+ const tx = g.selectAll('text').data(ticks).join('text').attr('class', 'pw-ax').attr('dy', '.32em').attr('y', y).text(o.tick);
+ const L = Math.max(Math.ceil(d3.max(tx.nodes(), n => n.getComputedTextLength())) + 8, o.bars ? 48 : 0), R = 14;
+ tx.attr('x', L - 8).attr('text-anchor', 'end');
+ const x = d3.scaleBand(d3.range(rows.length), [L, W - R]).paddingInner(o.bars ? .2 : 0), mid = i => x(i) + x.bandwidth() / 2;
+ g.selectAll('line').data(ticks).join('line').attr('x1', L).attr('x2', W - R).attr('y1', y).attr('y2', y).style('stroke', t => t === 0 ? 'var(--cds-chart-axis)' : 'var(--cds-chart-grid)');
+ const step = W < 460 ? 6 : 3;
+ svg.append('g').selectAll('text').data(rows.map((r, i) => [r.start, i]).filter(([s]) => s.endsWith(':00') && +s.slice(0, 2) % step === 0)).join('text')
+  .attr('class', 'pw-ax').attr('x', ([, i]) => x(i)).attr('y', H - 6).attr('text-anchor', 'middle').text(([s]) => s);
+ if (o.bars) svg.append('g').selectAll('rect').data(rows.map((r, i) => ({...r, i})).filter(r => r.gap !== null)).join('rect').attr('x', r => x(r.i)).attr('width', x.bandwidth())
+  .attr('y', r => Math.min(y(0), y(r.gap))).attr('height', r => Math.abs(y(r.gap) - y(0))).style('fill', r => colors[r.gap < 0 ? 1 : 0]);
+ else o.keys.forEach((k, j) => svg.append('path').datum(rows).attr('fill', 'none').style('stroke', colors[j]).attr('stroke-width', 2.25).attr('stroke-linejoin', 'round')
+  .attr('d', d3.line().defined(r => r[k] !== null).x((r, i) => mid(i)).y(r => y(r[k]))));
+ const rule = svg.append('line').attr('y1', T).attr('y2', H - B).style('stroke', 'var(--cds-chart-reference)').style('display', 'none');
+ const tip = d3.select(el).append('div').attr('class', 'pw-tip').style('display', 'none');
+ const show = e => {
+  const px = d3.pointer(e, el)[0], i = Math.max(0, Math.min(rows.length - 1, Math.floor((px - L) / (W - R - L) * rows.length))), r = rows[i];
+  rule.style('display', null).attr('x1', mid(i)).attr('x2', mid(i));
+  tip.style('display', null).selectAll('div').data([r.start, ...o.keys.map((k, j) => o.names[j] + ' ' + (r[k] === null ? 'none' : (k === 'gap' ? sgn : o.fmt)(r[k])))]).join('div').text(t => t);
+  const w = tip.node().offsetWidth; tip.style('left', (mid(i) + 12 + w > W ? Math.max(0, mid(i) - 12 - w) : mid(i) + 12) + 'px');
+ };
+ const hide = () => { rule.style('display', 'none'); tip.style('display', 'none'); };
+ svg.on('pointermove pointerdown', show).on('pointerleave', e => { if (e.pointerType === 'mouse') hide(); });
+}
+const B = t => { const b = document.createElement('b'); b.textContent = t; return b; };
+const at = n => document.querySelector('[data-draw="' + n + '"]');
+function draw() {
+ if (!half.length) return;
+ const gaps = half.filter(r => r.gap !== null), has = gaps.length === half.length, windy = half.filter(r => r.sem_wind !== null);
+ $('s1').textContent = gbp(d3.mean(half, r => r.sem_price)); $('s2').textContent = has ? gbp(d3.mean(half, r => r.gb_price)) : '—';
+ $('s3').textContent = has ? gaps.filter(r => r.gap > 0).length : '—';
+ const low = windy.length ? windy.reduce((a, b) => b.sem_wind < a.sem_wind ? b : a) : null;
+ $('s4').textContent = low ? mw(low.sem_wind) : '—'; $('s4t').textContent = low ? 'MW, at ' + low.start : 'MW';
+ $('lead').hidden = !has;
+ if (has) { const avg = d3.mean(gaps, r => r.gap), w = gaps.reduce((a, b) => Math.abs(b.gap) > Math.abs(a.gap) ? b : a);
+  $('lead').replaceChildren('SEM clears ', B(gbp(Math.abs(avg))), '/MWh ' + (avg < 0 ? 'below' : 'above') + ' GB on average. The gap is widest at ', B(w.start), ', when SEM is ', B(gbp(Math.abs(w.gap))), w.gap < 0 ? ' cheaper.' : ' dearer.'); }
+ const hourly = half[0].sb === 'hourly';
+ $('basis').hidden = has && !hourly;
+ $('basis').textContent = !has ? 'The GB price for this day has not been published yet.' : 'SEM prices for this day are hourly, so both half hours of an hour show the same price. Half-hourly prices replace them about a day and a half after the auction.';
+ chart(at('pricechart'), {h:260, keys:['sem_price','gb_price'], names:two, zero:true, fmt:gbp, tick:t => (t < 0 ? '−£' : '£') + Math.abs(t), label:'Day-ahead price by half hour, SEM and GB'});
+ chart(at('gapchart'), {h:190, bars:true, keys:['gap'], names:['Gap'], fmt:sgn, tick:t => (t < 0 ? '−£' : '£') + Math.abs(t), label:'SEM price minus GB price by half hour'});
+ const m = mode.demand === 'mw', q = mode.wind === 'mw', f = v => mw(v) + ' MW';
+ chart(at('demandchart'), {h:240, keys:m ? ['sem_demand','gb_demand'] : ['sem_demand_pct','gb_demand_pct'], names:two, zero:m, fmt:m ? f : pc, tick:m ? mw : pc, label:'Demand forecast, SEM and GB'});
+ chart(at('windchart'), {h:240, keys:q ? ['sem_wind','gb_wind'] : ['sem_wind_share','gb_wind_share'], names:two, zero:true, fmt:q ? f : pc, tick:q ? mw : pc, label:'Wind forecast, SEM and GB'});
+ const cols = [['start', String], ['sem_price', v => v.toFixed(2)], ['gb_price', v => v.toFixed(2)], ['gap', v => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(2)], ['sem_demand', mw], ['gb_demand', mw], ['sem_wind', mw], ['gb_wind', mw]];
+ d3.select(at('rows')).selectAll('tr').data(half).join('tr').selectAll('td').data(r => cols.map(([k, g]) => r[k] === null ? '—' : g(r[k]))).join('td').text(t => t);
+ document.querySelectorAll('.pw-seg button').forEach(b => b.setAttribute('aria-pressed', String(mode[b.dataset.set] === b.dataset.val)));
+}
+async function load() {
+ const get = f => fetch('data/' + f + '?t=' + Date.now(), {cache:'no-store'}).then(r => { if (!r.ok) throw Error(f); return r.text(); });
+ try {
+  const [a, b] = await Promise.all([get('halfhours.csv'), get('status.json')]);
+  const old = [...new Set(all.map(r => r.day))].sort().pop(); all = d3.csvParse(a); status = JSON.parse(b);
+  const days = [...new Set(all.map(r => r.day))].sort().reverse();
+  if (!day.v || day.v === old) day.v = days[0];
+  $('day').replaceChildren(...days.map(x => new Option(nice(new Date(x + 'T00:00Z')), x))); $('day').value = day.v;
+  $('updated').textContent = 'Last changed ' + d3.utcFormat('%a %-d %b, %H:%M')(new Date(status.updated + 'Z')) + ' Irish time. GitHub checks for new prices every day.';
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {timeZone:'Europe/Dublin', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', hourCycle:'h23'}).formatToParts(new Date()).map(x => [x.type, x.value]));
+  const today = p.year + '-' + p.month + '-' + p.day, late = days[0] < today || (days[0] === today && +p.hour >= 15);
+  $('late').hidden = !late; $('late').textContent = 'Tomorrow’s prices have not arrived. The newest day here is ' + nice(new Date(days[0] + 'T00:00Z')) + '.';
+  pick(); draw();
+ } catch (e) { if (!all.length) $('updated').textContent = 'The prices could not be loaded. Check your connection and reopen the page.'; }
+}
+$('day').onchange = () => { day.v = $('day').value; pick(); draw(); };
+document.querySelectorAll('.pw-seg button').forEach(b => b.onclick = () => { mode[b.dataset.set] = b.dataset.val; draw(); });
+document.querySelectorAll('.pw-c0').forEach(e => e.style.background = colors[0]); document.querySelectorAll('.pw-c1').forEach(e => e.style.background = colors[1]);
+let width = 0; new ResizeObserver(() => { const w = document.querySelector('.pw').clientWidth; if (w !== width) { width = w; draw(); } }).observe(document.querySelector('.pw'));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+load();
+}
+</script></body></html>
