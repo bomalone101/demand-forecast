@@ -1,0 +1,21 @@
+name: Power test
+on: {push: {branches: [power-test2]}}
+permissions: {contents: write}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          mkdir -p t; sudo apt-get install -y -q fonts-liberation >/dev/null 2>&1; pip install -q -r requirements.txt matplotlib > t/pip.log 2>&1
+          curl -s https://reports.semopx.com/documents/IDA1_InterconnectorFlows_20261230.xml | head -c 1500 > t/flow.xml
+          python3 flows.py > t/log 2>&1; echo "exit $?" >> t/log
+          python3 flows.py >> t/log 2>&1; echo "exit $?" >> t/log
+          git clone -q --depth 1 https://github.com/Nabel7/isem-live-forecasts /tmp/ext
+          python3 estimate.py --test /tmp/ext >> t/log 2>&1; echo "exit $?" >> t/log
+          python3 estimate.py /tmp/ext >> t/log 2>&1
+          python3 report.py 2026-12-31 site/power/data/halfhours.csv site/power/data/flows.csv t/r31.pdf >> t/log 2>&1
+          head -1 site/power/data/flows.csv > t/empty.csv; python3 report.py 2026-12-31 site/power/data/halfhours.csv t/empty.csv t/r31early.pdf >> t/log 2>&1
+          git config user.name forecast-bot; git config user.email forecast-bot@users.noreply.github.com
+          git add t site/power; git commit -qm "Test run [skip ci]"; git push -q
