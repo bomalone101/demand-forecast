@@ -6,27 +6,20 @@ on:
     - cron: "17 13 * * *"     # again, in case either was late
     - cron: "11 17 * * *"     # last try; fails, and GitHub emails you, if tomorrow is still incomplete
 permissions: {contents: write, pages: write, id-token: write}
-concurrency: {group: daily}   # never at the same time as the demand forecast
+concurrency: {group: prices}  # its own queue, so a stuck run cannot hold up the demand forecast
 jobs:
   run:
     runs-on: ubuntu-latest
     environment: {name: github-pages, url: "${{ steps.d.outputs.page_url }}power/"}
     steps:
       - uses: actions/checkout@v7
+        with: {ref: main}
       - id: p
         continue-on-error: true
         run: python3 prices.py
       - id: s
-        name: Save new prices
-        run: |
-          git config user.name forecast-bot
-          git config user.email forecast-bot@users.noreply.github.com
-          git add site/power/data
-          if git diff --cached --quiet; then echo "Nothing new"; else
-            git commit -m "Power prices $(date +%F)"; git push; echo "new=yes" >> "$GITHUB_OUTPUT"; fi
-      - name: Keep today's demand actuals current in the demand app
-        if: steps.s.outputs.new == 'yes' || github.event_name == 'workflow_dispatch'
-        run: python3 eirgrid.py || true
+        name: Save new prices and the PDF
+        run: bash save.sh "Power prices"
       - uses: actions/upload-pages-artifact@v5
         if: steps.s.outputs.new == 'yes' || github.event_name == 'workflow_dispatch'
         with: {path: site}

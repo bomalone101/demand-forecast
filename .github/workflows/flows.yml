@@ -1,0 +1,34 @@
+name: Interconnectors
+on:
+  workflow_dispatch:          # the "Run workflow" button
+  schedule:                   # UTC: the same as Irish time in winter, one hour later on the clock in summer
+    - cron: "52 13 * * *"     # metered flows so far
+    - cron: "43 15 * * *"     # tomorrow's link limits (NTC), out at about 15:30
+    - cron: "52 16 * * *"     # metered flows so far
+    - cron: "8 18 * * *"      # tomorrow's scheduled flows, out at about 18:00, and the PDF with them
+    - cron: "52 18 * * *"     # again; fails, and GitHub emails you, if tomorrow's flows are still missing
+    - cron: "52 23 * * *"     # metered flows for the full day
+permissions: {contents: write, pages: write, id-token: write}
+concurrency: {group: flows}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: {name: github-pages, url: "${{ steps.d.outputs.page_url }}power/"}
+    steps:
+      - uses: actions/checkout@v7
+        with: {ref: main}
+      - id: p
+        continue-on-error: true
+        run: python3 flows.py
+      - id: s
+        run: bash save.sh "Interconnectors"
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.s.outputs.new == 'yes' || github.event_name == 'workflow_dispatch'
+        with: {path: site}
+      - id: d
+        if: steps.s.outputs.new == 'yes' || github.event_name == 'workflow_dispatch'
+        uses: actions/deploy-pages@v5
+      - name: Report a failed run
+        if: steps.p.outcome == 'failure'
+        run: exit 1

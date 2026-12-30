@@ -59,6 +59,7 @@ a{color:inherit}
 <p class="pw-cap" id="updated">Loading prices</p>
 <p class="pw-prov" id="late" hidden></p>
 <p class="pw-lead" id="lead" hidden></p>
+<p class="pw-cap" id="pdf" hidden><a href="report.pdf">Two-page PDF report</a> <span id="pdfday"></span></p>
 <p class="pw-prov" id="basis" style="border-color:var(--color-border-line)" hidden></p>
 <section class="pw-stats">
  <div class="pw-card"><p class="pw-cap">SEM average price</p><span class="pw-num" id="s1">—</span><p class="pw-cap">per MWh</p></div>
@@ -74,6 +75,23 @@ a{color:inherit}
  <h3 class="pw-h2" id="gap-title" style="margin-top:20px">Price gap, SEM minus GB</h3>
  <p class="pw-cap">£/MWh. Above the line SEM is dearer; below it GB is.</p>
  <div class="pw-chart pw-short" data-draw="gapchart"></div>
+</section>
+<section class="pw-card" id="flows">
+ <h2 class="pw-h2">Interconnector flow into Ireland</h2>
+ <p class="pw-cap">MW. Above the line flows to Ireland or Northern Ireland; below it to GB. Dashed: the three links' combined limit.</p>
+ <div class="pw-row"><div class="pw-key"><span><i class="pw-l0"></i>Moyle</span><span><i class="pw-l1"></i>EWIC</span><span><i class="pw-l2"></i>Greenlink</span></div>
+ <div class="pw-seg" role="group" aria-label="Flow type"><button type="button" data-set="flow" data-val="sched" aria-pressed="true">Scheduled</button><button type="button" data-set="flow" data-val="met" aria-pressed="false">Metered</button></div></div>
+ <div class="pw-chart" data-draw="flowchart"></div>
+ <p class="pw-cap" id="flownote" style="margin-top:8px"></p>
+ <h3 class="pw-h2" style="margin-top:20px">Reduced link limits (NTC)</h3>
+ <ul id="ntc" style="margin:4px 0 0;padding-left:20px;line-height:1.55"></ul>
+</section>
+<section class="pw-card" id="estimate" hidden>
+ <h2 class="pw-h2">Early SEM estimate (trial)</h2>
+ <p class="pw-cap">£/MWh by hour, made before the SEM auction result from the GB price, demand and wind.</p>
+ <div class="pw-row"><div class="pw-key"><span><i class="pw-l2"></i>Estimate</span><span><i class="pw-c0"></i>SEM result</span><span><i class="pw-c1"></i>GB</span></div></div>
+ <div class="pw-chart" data-draw="estchart"></div>
+ <p class="pw-cap" id="estnote" style="margin-top:8px"></p>
 </section>
 <div class="pw-two">
 <section class="pw-card" id="demand">
@@ -102,6 +120,8 @@ a{color:inherit}
 <p><b>SEM price:</b> SEMOpx day-ahead auction, in euro, converted at the latest ECB reference rate. On the day it is the hourly reference price. SEMOpx files the half-hourly results about a day and a half later, and they then replace the hourly ones.</p>
 <p><b>GB price:</b> the hourly N2EX day-ahead auction, from the NESO data portal. Supported by National Energy SO Open Data. The GB half-hourly auction is not included.</p>
 <p><b>Forecasts:</b> demand and wind for the island of Ireland from EirGrid’s Smart Grid Dashboard; GB demand and wind from Elexon, whose wind forecast is hourly and leaves out smaller farms on local networks. Contains BMRS data © Elexon Limited copyright and database right 2026.</p>
+<p><b>Interconnectors:</b> scheduled flows and limits from SEMOpx Intraday Auction 1; metered flows from Elexon.</p>
+<p><b>Early estimate:</b> an experiment, saved only if it was made before SEM prices came out. The files also hold a comparison forecast from Nabel7/isem-live-forecasts (CC BY 4.0).</p>
 <p>Prototype, not for trading or system operation. See also the <a href="../">Ireland demand forecast</a>.</p></details>
 </div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
@@ -109,7 +129,9 @@ a{color:inherit}
 {
 const $ = i => document.getElementById(i), colors = ['var(--c1)', 'var(--c2)'], two = ['SEM', 'GB'];
 const gbp = v => '£' + v.toFixed(2), sgn = v => (v < 0 ? '−£' : '+£') + Math.abs(v).toFixed(2), mw = v => d3.format(',.0f')(v), pc = v => v.toFixed(0) + '%';
-const nice = d3.utcFormat('%a %-d %b %Y'), day = {v:''}, mode = {demand:'peak', wind:'share'};
+const nice = d3.utcFormat('%a %-d %b %Y'), day = {v:''}, mode = {demand:'peak', wind:'share', flow:'sched'}, links = ['var(--c3)', 'var(--c4)', 'var(--c5)'], three = ['Moyle', 'EWIC', 'Greenlink'];
+const IN = ['moyle_gb_to_ni', 'ewic_gb_to_ie', 'greenlink_gb_to_ie'], OUT = ['moyle_ni_to_gb', 'ewic_ie_to_gb', 'greenlink_ie_to_gb'];
+let ntc = [], flows = [], metered = [], est = {}, report = null;
 let all = [], half = [], status = {};
 const num = v => v === '' || v == null ? null : Number(v), pct = (a, b) => a === null || !b ? null : 100 * a / b;
 function pick() {
@@ -120,10 +142,11 @@ function pick() {
  });
 }
 function chart(el, o) {
- const rows = half, W = el.clientWidth, H = o.h, B = 26, T = 10;
+ const rows = o.rows || half, cols = o.colors || colors, W = el.clientWidth, H = o.h, B = 26, T = 10;
  if (!W) return;
  el.replaceChildren();
- const vals = rows.flatMap(r => o.keys.map(k => r[k])).filter(v => v !== null);
+ const pos = r => d3.sum(o.keys, k => Math.max(0, r[k] ?? 0)), neg = r => d3.sum(o.keys, k => Math.min(0, r[k] ?? 0));
+ const vals = o.stack ? rows.flatMap(r => [pos(r), neg(r), r.up ?? 0, r.dn ?? 0]) : rows.flatMap(r => o.keys.map(k => r[k])).filter(v => v !== null);
  if (!vals.length) { el.textContent = 'Not published yet.'; return; }
  let lo = o.zero || o.bars ? Math.min(0, d3.min(vals)) : d3.min(vals), hi = d3.max(vals);
  if (o.bars) hi = Math.max(0, hi);
@@ -133,25 +156,56 @@ function chart(el, o) {
  const tx = g.selectAll('text').data(ticks).join('text').attr('class', 'pw-ax').attr('dy', '.32em').attr('y', y).text(o.tick);
  const L = Math.max(Math.ceil(d3.max(tx.nodes(), n => n.getComputedTextLength())) + 8, o.bars ? 48 : 0), R = 14;
  tx.attr('x', L - 8).attr('text-anchor', 'end');
- const x = d3.scaleBand(d3.range(rows.length), [L, W - R]).paddingInner(o.bars ? .2 : 0), mid = i => x(i) + x.bandwidth() / 2;
+ const x = d3.scaleBand(d3.range(rows.length), [L, W - R]).paddingInner(o.bars || o.stack ? .2 : 0), mid = i => x(i) + x.bandwidth() / 2;
  g.selectAll('line').data(ticks).join('line').attr('x1', L).attr('x2', W - R).attr('y1', y).attr('y2', y).style('stroke', t => t === 0 ? 'var(--cds-chart-axis)' : 'var(--cds-chart-grid)');
  const step = W < 460 ? 6 : 3;
  svg.append('g').selectAll('text').data(rows.map((r, i) => [r.start, i]).filter(([s]) => s.endsWith(':00') && +s.slice(0, 2) % step === 0)).join('text')
   .attr('class', 'pw-ax').attr('x', ([, i]) => x(i)).attr('y', H - 6).attr('text-anchor', 'middle').text(([s]) => s);
- if (o.bars) svg.append('g').selectAll('rect').data(rows.map((r, i) => ({...r, i})).filter(r => r.gap !== null)).join('rect').attr('x', r => x(r.i)).attr('width', x.bandwidth())
+ if (o.stack) {
+  rows.forEach((r, i) => { let u = 0, d = 0; o.keys.forEach((k, j) => { const v = r[k]; if (!v) return; const a = v > 0 ? u : d, b = a + v; if (v > 0) u = b; else d = b;
+   svg.append('rect').attr('x', x(i)).attr('width', x.bandwidth()).attr('y', Math.min(y(a), y(b))).attr('height', Math.abs(y(a) - y(b))).style('fill', cols[j]); }); });
+  ['up', 'dn'].forEach(k => svg.append('path').datum(rows).attr('fill', 'none').style('stroke', 'var(--cds-chart-reference)').attr('stroke-width', 1.25).attr('stroke-dasharray', '5 4').attr('d', d3.line().curve(d3.curveStepAfter).defined(r => r[k] != null).x((r, i) => x(i)).y(r => y(r[k]))));
+ }
+ else if (o.bars) svg.append('g').selectAll('rect').data(rows.map((r, i) => ({...r, i})).filter(r => r.gap !== null)).join('rect').attr('x', r => x(r.i)).attr('width', x.bandwidth())
   .attr('y', r => Math.min(y(0), y(r.gap))).attr('height', r => Math.abs(y(r.gap) - y(0))).style('fill', r => colors[r.gap < 0 ? 1 : 0]);
- else o.keys.forEach((k, j) => svg.append('path').datum(rows).attr('fill', 'none').style('stroke', colors[j]).attr('stroke-width', 2.25).attr('stroke-linejoin', 'round')
-  .attr('d', d3.line().defined(r => r[k] !== null).x((r, i) => mid(i)).y(r => y(r[k]))));
+ else o.keys.forEach((k, j) => svg.append('path').datum(rows).attr('fill', 'none').style('stroke', cols[j]).attr('stroke-width', 2.25).attr('stroke-linejoin', 'round')
+  .attr('d', d3.line().defined(r => r[k] != null).x((r, i) => mid(i)).y(r => y(r[k]))));
  const rule = svg.append('line').attr('y1', T).attr('y2', H - B).style('stroke', 'var(--cds-chart-reference)').style('display', 'none');
  const tip = d3.select(el).append('div').attr('class', 'pw-tip').style('display', 'none');
  const show = e => {
   const px = d3.pointer(e, el)[0], i = Math.max(0, Math.min(rows.length - 1, Math.floor((px - L) / (W - R - L) * rows.length))), r = rows[i];
   rule.style('display', null).attr('x1', mid(i)).attr('x2', mid(i));
-  tip.style('display', null).selectAll('div').data([r.start, ...o.keys.map((k, j) => o.names[j] + ' ' + (r[k] === null ? 'none' : (k === 'gap' ? sgn : o.fmt)(r[k])))]).join('div').text(t => t);
+  tip.style('display', null).selectAll('div').data([r.start, ...o.keys.map((k, j) => o.names[j] + ' ' + (r[k] == null ? 'none' : (k === 'gap' ? sgn : o.fmt)(r[k])))]).join('div').text(t => t);
   const w = tip.node().offsetWidth; tip.style('left', (mid(i) + 12 + w > W ? Math.max(0, mid(i) - 12 - w) : mid(i) + 12) + 'px');
  };
  const hide = () => { rule.style('display', 'none'); tip.style('display', 'none'); };
  svg.on('pointermove pointerdown', show).on('pointerleave', e => { if (e.pointerType === 'mouse') hide(); });
+}
+const runs = (n, f) => { const o = []; for (let i = 0; i < n; i++) if (f(i)) { if (o.length && o.at(-1)[1] === i) o.at(-1)[1] = i + 1; else o.push([i, i + 1]); } return o; };
+function drawFlows() {
+ const f = flows.filter(r => r.day === day.v), m = metered.filter(r => r.day === day.v), n = ntc.filter(r => r.day === day.v), met = mode.flow === 'met', by = new Map(m.map(r => [r.start, r])), lim = new Map(n.map(r => [r.start, r]));
+ const rows = half.map((h, i) => { const s = f[i], l = lim.get(h.start), e = by.get(h.start), o = {start:h.start, up:l ? d3.sum(IN, k => +l[k]) : null, dn:l ? -d3.sum(OUT, k => +l[k]) : null};
+  three.forEach((x, j) => o[x] = met ? (e ? +e[['moyle_mw', 'ewic_mw', 'greenlink_mw'][j]] : null) : (s ? s[IN[j]] - s[OUT[j]] : null)); return o; });
+ const has = met ? m.length : f.length, el = at('flowchart');
+ if (has) chart(el, {h:270, rows, stack:true, keys:three, names:three, colors:links, fmt:v => mw(v).replace('-', '−') + ' MW', tick:v => mw(v).replace('-', '−'), label:(met ? 'Metered' : 'Scheduled') + ' interconnector flow into Ireland by half hour'});
+ else el.textContent = met ? 'No metered flows for this day yet.' : 'Not published yet. The flow auction result comes out at about 18:00 the day before.';
+ $('flownote').textContent = met ? (m.length ? m.length + ' of ' + half.length + ' half hours metered (Elexon).' : '') : (f.length ? 'Scheduled in SEMOpx Intraday Auction 1. Later trades can change it.' : '');
+ const all6 = three.flatMap((x, j) => [[x, 'into Ireland', IN[j], 1], [x, 'to GB', OUT[j], -1]]), li = [];
+ for (const [x, way, k] of all6) {
+  const top = d3.max(ntc, r => +r[k]), low = runs(n.length, i => +n[i][k] < .9 * top); if (!low.length) continue;
+  const idx = low.flatMap(([a, b]) => d3.range(a, b)), least = d3.min(idx, i => +n[i][k]), hit = f.length ? idx.filter(i => +f[i][k] > 0 && +f[i][k] >= +n[i][k] - Math.max(5, .03 * n[i][k])).length : 0;
+  li.push(x + ' ' + way + ': down to ' + mw(least) + ' MW (usually ' + mw(top) + '), ' + low.map(([a, b]) => n[a].start + ' to ' + (n[b]?.start ?? '23:00')).join(', ') + '.' + (hit ? ' The scheduled flow sits at the reduced limit in ' + hit + ' half hour' + (hit > 1 ? 's' : '') + ', so the NTC may be limiting it.' : ''));
+ }
+ $('ntc').replaceChildren(...(n.length ? li.length ? li : ['None: every link is within 10% of its usual limit.'] : ['Not published yet. Limits come out at about 15:30 the day before.']).map(t => { const e = document.createElement('li'); e.textContent = t; return e; }));
+}
+function drawEstimate() {
+ const e = est[day.v]; $('estimate').hidden = !e; if (!e) return;
+ const rate = d => +all.find(r => r.day === d).gbp_per_eur, hr = (d, k) => { const r = all.filter(r => r.day === d); return d3.range(24).map(i => r[2 * i] ? (+r[2 * i][k] + +r[2 * i + 1][k]) / 2 : null); };
+ const sem = hr(day.v, 'sem_price_eur'), rows = e.hours.map((h, i) => ({start:h.start, est:h.sem_est_eur * e.rate, sem:sem[i] * rate(day.v), gb:half[2 * i].gb_price}));
+ chart(at('estchart'), {h:240, rows, keys:['est', 'sem', 'gb'], names:['Estimate', 'SEM', 'GB'], colors:[links[2], ...colors], zero:true, fmt:gbp, tick:t => (t < 0 ? '−£' : '£') + Math.abs(t), label:'Early SEM estimate, SEM result and GB price by hour'});
+ const miss = d => { const s = hr(d, 'sem_price_eur'), g = all.filter(r => r.day === d), r = rate(d); return [d3.mean(est[d].hours, (h, i) => Math.abs(h.sem_est_eur - s[i]) * r), d3.mean(d3.range(24), i => Math.abs(g[2 * i].gb_price_gbp - s[i] * r))]; };
+ const ds = Object.keys(est).filter(d => all.some(r => r.day === d && r.gb_price_gbp !== '')), t = ds.map(miss), one = ds.includes(day.v) ? miss(day.v) : null;
+ $('estnote').textContent = (one ? 'This day the estimate missed by ' + gbp(one[0]) + '/MWh an hour on average; using the GB price alone would have missed by ' + gbp(one[1]) + '. ' : '') + 'Over ' + ds.length + ' trial days: estimate ' + gbp(d3.mean(t, x => x[0])) + ', GB alone ' + gbp(d3.mean(t, x => x[1])) + '. Few days, and the method changed on 28 December.';
 }
 const B = t => { const b = document.createElement('b'); b.textContent = t; return b; };
 const at = n => document.querySelector('[data-draw="' + n + '"]');
@@ -173,6 +227,7 @@ function draw() {
  const m = mode.demand === 'mw', q = mode.wind === 'mw', f = v => mw(v) + ' MW';
  chart(at('demandchart'), {h:240, keys:m ? ['sem_demand','gb_demand'] : ['sem_demand_pct','gb_demand_pct'], names:two, zero:m, fmt:m ? f : pc, tick:m ? mw : pc, label:'Demand forecast, SEM and GB'});
  chart(at('windchart'), {h:240, keys:q ? ['sem_wind','gb_wind'] : ['sem_wind_share','gb_wind_share'], names:two, zero:true, fmt:q ? f : pc, tick:q ? mw : pc, label:'Wind forecast, SEM and GB'});
+ drawFlows(); drawEstimate();
  const cols = [['start', String], ['sem_price', v => v.toFixed(2)], ['gb_price', v => v.toFixed(2)], ['gap', v => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(2)], ['sem_demand', mw], ['gb_demand', mw], ['sem_wind', mw], ['gb_wind', mw]];
  d3.select(at('rows')).selectAll('tr').data(half).join('tr').selectAll('td').data(r => cols.map(([k, g]) => r[k] === null ? '—' : g(r[k]))).join('td').text(t => t);
  document.querySelectorAll('.pw-seg button').forEach(b => b.setAttribute('aria-pressed', String(mode[b.dataset.set] === b.dataset.val)));
@@ -180,7 +235,9 @@ function draw() {
 async function load() {
  const get = f => fetch('data/' + f + '?t=' + Date.now(), {cache:'no-store'}).then(r => { if (!r.ok) throw Error(f); return r.text(); });
  try {
-  const [a, b] = await Promise.all([get('halfhours.csv'), get('status.json')]);
+  const soft = f => get(f).catch(() => ''), [a, b, c, d, e, g, h] = await Promise.all([get('halfhours.csv'), get('status.json'), ...['ntc.csv', 'flows.csv', 'metered.csv', 'estimates.json', 'report.json'].map(soft)]);
+  ntc = d3.csvParse(c); flows = d3.csvParse(d); metered = d3.csvParse(e); est = JSON.parse(g || '{}'); report = h ? JSON.parse(h) : null;
+  $('pdf').hidden = !report; if (report) $('pdfday').textContent = 'for ' + nice(new Date(report.day + 'T00:00Z')) + (report.flows ? ', with scheduled flows' : ', before the flow auction');
   const old = [...new Set(all.map(r => r.day))].sort().pop(); all = d3.csvParse(a); status = JSON.parse(b);
   const days = [...new Set(all.map(r => r.day))].sort().reverse();
   if (!day.v || day.v === old) day.v = days[0];
@@ -194,6 +251,7 @@ async function load() {
 }
 $('day').onchange = () => { day.v = $('day').value; pick(); draw(); };
 document.querySelectorAll('.pw-seg button').forEach(b => b.onclick = () => { mode[b.dataset.set] = b.dataset.val; draw(); });
+links.forEach((c, j) => document.querySelectorAll('.pw-l' + j).forEach(e => e.style.background = c));
 document.querySelectorAll('.pw-c0').forEach(e => e.style.background = colors[0]); document.querySelectorAll('.pw-c1').forEach(e => e.style.background = colors[1]);
 let width = 0; new ResizeObserver(() => { const w = document.querySelector('.pw').clientWidth; if (w !== width) { width = w; draw(); } }).observe(document.querySelector('.pw'));
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });

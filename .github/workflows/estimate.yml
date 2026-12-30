@@ -1,0 +1,27 @@
+name: SEM price estimate
+# Trial. Starts early and waits for NESO to publish the GB price, because GitHub can start late. Saves nothing once SEM is out.
+on:
+  workflow_dispatch:
+  schedule: [{cron: "33 10 * * *"}, {cron: "21 11 * * *"}]   # UTC
+permissions: {contents: write, pages: write, id-token: write}
+concurrency: {group: estimate}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 130
+    environment: {name: github-pages, url: "${{ steps.d.outputs.page_url }}power/"}
+    steps:
+      - uses: actions/checkout@v7
+        with: {ref: main}
+      - run: |
+          pip install -q -r requirements.txt
+          git clone -q --depth 1 https://github.com/Nabel7/isem-live-forecasts /tmp/outside || true
+          python3 estimate.py /tmp/outside
+      - id: s
+        run: bash save.sh "SEM estimate"
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.s.outputs.new == 'yes'
+        with: {path: site}
+      - id: d
+        if: steps.s.outputs.new == 'yes'
+        uses: actions/deploy-pages@v5

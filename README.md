@@ -41,11 +41,23 @@ Anyone with the address can open the app.
 `site/power/` is a second app, at the same address followed by `power/`: SEM and GB day-ahead prices, the gap, and demand and wind forecasts.
 
 - `prices.py`: fetches the data. No packages needed: `python prices.py`
-- `.github/workflows/prices.yml`: runs it at 12:23, 13:17 and 17:11 UTC. It publishes only when something is new.
+- `flows.py`: link limits (NTC), scheduled flows and metered flows for Moyle, EWIC and Greenlink, from 1 December 2026
+- `estimate.py`: trial estimate of tomorrow's SEM prices, saved only if made before the auction result
+- `report.py`, `report_due.py`: the two-page PDF at `power/report.pdf`, remade whenever its figures change
+- `save.sh`: used by the workflows to save new data and the PDF
+
+| Workflow | Runs at (UTC) | Does |
+|---|---|---|
+| SEM price estimate | 10:33, 11:21 | Waits for the GB price, then estimates SEM |
+| Power prices | 12:23, 13:17, 17:11 | Prices, forecasts, PDF |
+| Interconnectors | 13:52, 15:43, 16:52, 18:08, 18:52, 23:52 | Limits, flows, metered flows, PDF with flows |
+
+Times are the same as Irish time in winter and one hour later on the clock in summer. GitHub often starts a run late. Each of these has its own queue, so one stuck run does not hold up the others.
+
 - `site/power/data/halfhours.csv`: every half hour since 1 December 2026
 - SEM prices start hourly and become half-hourly when SEMOpx files the results, about a day and a half after the auction. GB prices are the hourly N2EX auction.
 
-Sources: SEMOpx; NESO data portal (Supported by National Energy SO Open Data); ECB; EirGrid; Elexon (Contains BMRS data © Elexon Limited copyright and database right 2026).
+Sources: SEMOpx; NESO data portal (Supported by National Energy SO Open Data); ECB; EirGrid; Nabel7/isem-live-forecasts (CC BY 4.0); Elexon (Contains BMRS data © Elexon Limited copyright and database right 2026).
 
 ## Accuracy
 
