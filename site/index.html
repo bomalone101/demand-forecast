@@ -144,7 +144,7 @@ async function load(){try{
   if(!busy)$('msg').textContent='Actuals fetched at '+td.updated.slice(11,16)+'.';draw()
  }catch(e){if(!F.length)$('when').textContent='The forecast files could not be loaded. Check your connection and reopen the app.'}}
 // The button: starts the "Get actuals" workflow on GitHub, then waits for the new file.
-let busy=false;const repo=location.hostname.split('.')[0]+'/'+location.pathname.split('/')[1],KEY='demand-token';
+let busy=false;const repo=location.hostname.endsWith('.github.io')?location.hostname.split('.')[0]+'/'+location.pathname.split('/')[1]:'bomalone101/demand-forecast',KEY='demand-token';
 const key={get(){try{return localStorage.getItem(KEY)}catch{return null}},set(v){try{v?localStorage.setItem(KEY,v):localStorage.removeItem(KEY)}catch{}}};
 $('man').href='https://github.com/'+repo+'/actions/workflows/actuals.yml';
 const say=t=>{$('msg').textContent=t},wait=t=>new Promise(r=>setTimeout(r,t));
