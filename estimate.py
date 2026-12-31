@@ -66,7 +66,7 @@ def main():
     r=lambda v,i:None if v is None else round(float(v[i]),2)
     e={'made_at':dt.datetime.now(P.U).strftime('%Y-%m-%dT%H:%M:%SZ'),'model':'v3','rate':rate,'band80_eur':round(float(np.quantile(err,.8)),1),
        'note':f'{gaps} half hours of SEM demand forecast missing and filled from the usual shape'+('; outside earlier experience: '+', '.join(odd) if odd else '')+(''.join('; '+t for t in jumps)),
-       'hours':[{'start':S[2*i].astimezone(P.IE).strftime('%H:%M'),'sem_est_eur':r(p3,i),'v1_eur':r(p1,i),'v2_eur':r(p2,i),'outside_eur':r(o,i)} for i in range(24)]}
+       'hours':[{'start':S[2*i].astimezone(P.IE).strftime('%H:%M'),'sem_est_eur':r(p3,i),'v1_eur':r(p1,i),'v2_eur':r(p2,i),'outside_eur':r(o,i),'gb_gbp':r(te.gb.values*rate,i)} for i in range(24)]}
     print(D,"average EUR",round(p3.mean(),2),"GB in EUR",round(te.gb.mean(),2),"error band",e['band80_eur'],"outside",None if o is None else round(o.mean(),2),e['note'])
     if TEST:
         if str(D) in saved: print("saved estimate average",round(np.mean([h['sem_est_eur'] for h in saved[str(D)]['hours']]),2),"largest hourly difference",round(max(abs(h['sem_est_eur']-x) for h,x in zip(saved[str(D)]['hours'],p3)),2))

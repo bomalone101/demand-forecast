@@ -88,7 +88,7 @@ a{color:inherit}
 </section>
 <section class="pw-card" id="estimate" hidden>
  <h2 class="pw-h2">Early SEM estimate (trial)</h2>
- <p class="pw-cap">£/MWh by hour, made before the SEM auction result from the GB price, demand and wind.</p>
+ <p class="pw-cap">£/MWh by hour, made before the SEM auction result from the GB price, demand and wind. <b id="estday"></b></p>
  <div class="pw-row"><div class="pw-key"><span><i class="pw-l2"></i>Estimate</span><span><i class="pw-c0"></i>SEM result</span><span><i class="pw-c1"></i>GB</span></div></div>
  <div class="pw-chart" data-draw="estchart"></div>
  <p class="pw-cap" id="estnote" style="margin-top:8px"></p>
@@ -199,13 +199,14 @@ function drawFlows() {
  $('ntc').replaceChildren(...(n.length ? li.length ? li : ['None: every link is within 10% of its usual limit.'] : ['Not published yet. Limits come out at about 15:30 the day before.']).map(t => { const e = document.createElement('li'); e.textContent = t; return e; }));
 }
 function drawEstimate() {
- const e = est[day.v]; $('estimate').hidden = !e; if (!e) return;
+ const newest = d3.max(all, r => r.day), next = Object.keys(est).sort().at(-1), early = next > newest && day.v === newest, e = est[early ? next : day.v]; $('estimate').hidden = !e; if (!e) return;
+ $('estday').textContent = 'For ' + nice(new Date((early ? next : day.v) + 'T00:00Z')) + (early ? '. SEM prices are not out yet.' : '.');
  const rate = d => +all.find(r => r.day === d).gbp_per_eur, hr = (d, k) => { const r = all.filter(r => r.day === d); return d3.range(24).map(i => r[2 * i] ? (+r[2 * i][k] + +r[2 * i + 1][k]) / 2 : null); };
- const sem = hr(day.v, 'sem_price_eur'), rows = e.hours.map((h, i) => ({start:h.start, est:h.sem_est_eur * e.rate, sem:sem[i] * rate(day.v), gb:half[2 * i].gb_price}));
+ const sem = early ? [] : hr(day.v, 'sem_price_eur'), rows = e.hours.map((h, i) => ({start:h.start, est:h.sem_est_eur * e.rate, sem:early ? null : sem[i] * rate(day.v), gb:early ? h.gb_gbp ?? null : half[2 * i].gb_price}));
  chart(at('estchart'), {h:240, rows, keys:['est', 'sem', 'gb'], names:['Estimate', 'SEM', 'GB'], colors:[links[2], ...colors], zero:true, fmt:gbp, tick:t => (t < 0 ? '−£' : '£') + Math.abs(t), label:'Early SEM estimate, SEM result and GB price by hour'});
  const miss = d => { const s = hr(d, 'sem_price_eur'), g = all.filter(r => r.day === d), r = rate(d); return [d3.mean(est[d].hours, (h, i) => Math.abs(h.sem_est_eur - s[i]) * r), d3.mean(d3.range(24), i => Math.abs(g[2 * i].gb_price_gbp - s[i] * r))]; };
- const ds = Object.keys(est).filter(d => all.some(r => r.day === d && r.gb_price_gbp !== '')), t = ds.map(miss), one = ds.includes(day.v) ? miss(day.v) : null;
- $('estnote').textContent = (one ? 'This day the estimate missed by ' + gbp(one[0]) + '/MWh an hour on average; using the GB price alone would have missed by ' + gbp(one[1]) + '. ' : '') + 'Over ' + ds.length + ' trial days: estimate ' + gbp(d3.mean(t, x => x[0])) + ', GB alone ' + gbp(d3.mean(t, x => x[1])) + '. Few days, and the method changed on 28 December.';
+ const ds = Object.keys(est).filter(d => all.some(r => r.day === d && r.gb_price_gbp !== '')), t = ds.map(miss), one = !early && ds.includes(day.v) ? miss(day.v) : null;
+ $('estnote').textContent = (early ? 'Average ' + gbp(d3.mean(rows, r => r.est)) + '/MWh. In past tests, 8 hours in 10 were within ' + gbp(e.band80_eur * e.rate) + ' of the result. ' : '') + (one ? 'This day the estimate missed by ' + gbp(one[0]) + '/MWh an hour on average; using the GB price alone would have missed by ' + gbp(one[1]) + '. ' : '') + 'Over ' + ds.length + ' trial days: estimate ' + gbp(d3.mean(t, x => x[0])) + ', GB alone ' + gbp(d3.mean(t, x => x[1])) + '. Few days, and the method changed on 28 December.';
 }
 const B = t => { const b = document.createElement('b'); b.textContent = t; return b; };
 const at = n => document.querySelector('[data-draw="' + n + '"]');
