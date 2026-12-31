@@ -2,7 +2,10 @@ name: Daily forecast
 on:
   workflow_dispatch:          # the "Run workflow" button
   push: {branches: [main]}    # a push from your own computer only republishes the app
-  schedule: [{cron: "12 7 * * *"}]   # every morning, UTC: 07:12 Irish time in winter, 08:12 in summer
+  schedule:                   # UTC: the same as Irish time in winter, one hour later on the clock in summer
+    - cron: "12 7 * * *"
+    - cron: "12 9 * * *"      # tries again if EirGrid's figures were late; does nothing if today's forecast is made
+    - cron: "12 11 * * *"
 permissions: {contents: write, pages: write, id-token: write}
 concurrency: {group: daily}
 jobs:
@@ -12,11 +15,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: {ref: main}
+      - id: due
+        run: |
+          if [ "${{ github.event_name }}" = schedule ] && [ -f "forecasts/$(date +%F).csv" ]; then echo "Today's forecast is already made"; else echo "go=yes" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/setup-python@v7
-        if: github.event_name != 'push'
+        if: steps.due.outputs.go == 'yes' && github.event_name != 'push'
         with: {python-version: "3.12"}
       - name: Make and save the forecast
-        if: github.event_name != 'push'
+        if: steps.due.outputs.go == 'yes' && github.event_name != 'push'
         run: |
           pip install -r requirements.txt
           python forecast.py
@@ -27,6 +33,8 @@ jobs:
           git pull --rebase origin main   # another job may have saved in the meantime
           git push
       - uses: actions/upload-pages-artifact@v5
+        if: steps.due.outputs.go == 'yes'
         with: {path: site}
       - id: d
+        if: steps.due.outputs.go == 'yes'
         uses: actions/deploy-pages@v5
