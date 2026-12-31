@@ -46,8 +46,10 @@ def main():
     f=lambda v,k=lambda t:t:[np.nan if v.get(k(t)) is None else float(v[k(t)]) for t in S]
     n=pd.DataFrame({'day':str(D),'seq':range(48),'gb_price_gbp':f(gb,P.hour),'gb_demand_mw':f(gd),'gb_wind_mw':f(gw,P.hour),'sem_wind_mw':f(sw),'sem_demand_mw':f(sd),'gbp_per_eur':rate})
     gaps=int(n.sem_demand_mw.isna().sum()); assert gaps<=20,'too much SEM demand missing'
+    jumps=[]                                          # an odd step is noted, not corrected; one twice the limit stops the run
     for c,lo,hi,j in (('gb_price_gbp',-200,2000,None),('gb_demand_mw',10000,60000,5000),('gb_wind_mw',0,35000,5000),('sem_wind_mw',0,7000,700),('sem_demand_mw',2000,8500,900)):
-        x=n[c].dropna(); assert c=='sem_demand_mw' or len(x)==48,(c,'missing'); assert x.between(lo,hi).all(),(c,'out of range'); assert j is None or x.diff().abs().max()<=j,(c,'jump')
+        x=n[c].dropna(); assert c=='sem_demand_mw' or len(x)==48,(c,'missing'); assert x.between(lo,hi).all(),(c,'out of range'); assert j is None or x.diff().abs().max()<=2*j,(c,'jump')
+        if j is not None and x.diff().abs().max()>j: k=int(x.diff().abs().idxmax()); jumps.append(f"odd step in {c} at {S[k].astimezone(P.IE):%H:%M} ({x.diff()[k]:+.0f} MW)")
     a=pd.concat([d,n]);piv=a.pivot(index='day',columns='seq',values='sem_demand_mw');sh=piv[piv.index<str(D)].dropna();sh=sh.div(sh.mean(axis=1),axis=0).mean()
     for x,r in piv.iterrows():
         if r.isna().any(): k=r.notna();c=[i for i in r.index[k]][-4:];piv.loc[x]=r.where(k,sh*(r[c]/sh[c]).mean())
@@ -63,7 +65,7 @@ def main():
     odd=[c for c in('gb','sr','gr') if te[c].min()<tr[c].min() or te[c].max()>tr[c].max()]
     r=lambda v,i:None if v is None else round(float(v[i]),2)
     e={'made_at':dt.datetime.now(P.U).strftime('%Y-%m-%dT%H:%M:%SZ'),'model':'v3','rate':rate,'band80_eur':round(float(np.quantile(err,.8)),1),
-       'note':f'{gaps} half hours of SEM demand forecast missing and filled from the usual shape'+('; outside earlier experience: '+', '.join(odd) if odd else ''),
+       'note':f'{gaps} half hours of SEM demand forecast missing and filled from the usual shape'+('; outside earlier experience: '+', '.join(odd) if odd else '')+(''.join('; '+t for t in jumps)),
        'hours':[{'start':S[2*i].astimezone(P.IE).strftime('%H:%M'),'sem_est_eur':r(p3,i),'v1_eur':r(p1,i),'v2_eur':r(p2,i),'outside_eur':r(o,i)} for i in range(24)]}
     print(D,"average EUR",round(p3.mean(),2),"GB in EUR",round(te.gb.mean(),2),"error band",e['band80_eur'],"outside",None if o is None else round(o.mean(),2),e['note'])
     if TEST:
