@@ -30,7 +30,12 @@ def outside(x):
 def main():
     D=now().date()+P.DAY; S=P.slots(D); saved=json.load(open(FILE)) if os.path.exists(FILE) else {}
     if len(S)!=48: print("the clocks change on",D,": no estimate"); return
-    if str(D) in saved and not TEST: print("NO CHANGE already made for",D); return
+    if str(D) in saved and not TEST:
+        e=saved[str(D)]; gb=P.gb_hourly() if any(h.get('gb_gbp') is None for h in e['hours']) else {}
+        if gb and all(P.hour(t) in gb for t in S):    # add the GB price for the chart; the estimate itself is never changed
+            for h,t in zip(e['hours'],S[::2]): h['gb_gbp']=round(gb[P.hour(t)],2)
+            json.dump(saved,open(FILE,"w"),separators=(",",":")); print("OK added the GB price to the estimate for",D); return
+        print("NO CHANGE already made for",D); return
     out=lambda:not TEST and bool(P.sem_hourly(D))
     end=time.time()+110*60
     while True:
